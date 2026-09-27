@@ -12,7 +12,10 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
 
         {/* Home */}
         <Pressable
-          style={styles.tab}
+          style={({ pressed }) => [
+            styles.tab,
+            { opacity: pressed ? 0.5 : 1 },
+          ]}
           onPress={() => router.push('/home')}
         >
           <Ionicons
@@ -24,7 +27,10 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
 
         {/* Camera */}
         <Pressable
-          style={styles.cameraButton}
+          style={({ pressed }) => [
+            styles.cameraButton,
+            { opacity: pressed ? 0.5 : 1 },
+          ]}
           onPress={() => router.push('/')} // goes to index.tsx b/c that's our create a playlist page right now
         >
           <Ionicons
@@ -34,9 +40,12 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
           />
         </Pressable>
 
-        {/* Explore */}
+        {/* Friends */}
         <Pressable
-          style={styles.tab}
+          style={({ pressed }) => [
+            styles.tab,
+            { opacity: pressed ? 0.5 : 1 },
+          ]}
           onPress={() => router.push('/friends')}
         >
           <Ionicons
