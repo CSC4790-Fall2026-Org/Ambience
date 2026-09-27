@@ -13,7 +13,7 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
         {/* Home */}
         <Pressable
           style={styles.tab}
-          onPress={() => router.push('/')} // go to index, which is our home screen right now
+          onPress={() => router.push('/home')}
         >
           <Ionicons
             name="home-outline"
@@ -25,7 +25,7 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
         {/* Camera */}
         <Pressable
           style={styles.cameraButton}
-          onPress={() => router.push('/create-playlist')}
+          onPress={() => router.push('/')} // goes to index.tsx b/c that's our create a playlist page right now
         >
           <Ionicons
             name="camera-outline"

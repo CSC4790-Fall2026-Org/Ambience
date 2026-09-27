@@ -1,6 +1,5 @@
 import { Text, View, ScrollView, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Spacing } from '@/constants/theme';
 
 export default function HomeScreen() {
   return (
