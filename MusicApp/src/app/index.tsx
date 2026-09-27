@@ -1,98 +1,117 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { Text, View, ScrollView, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Spacing } from '@/constants/theme';
 
 export default function HomeScreen() {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.tempLogo}>Logo</Text>
+      </View>
+      <Text style={styles.suggestedPromptsTitle}>Made For You</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playlistSuggestionsRow}>
+        <LinearGradient
+          colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.playlistSuggestions}
+        >
+          <Text style={styles.playlistSuggestionsText}>
+            cozy, focused{'\n'}playlist for{'\n'}studying
+          </Text>
+        </LinearGradient>
+        <LinearGradient
+          colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.playlistSuggestions}
+        >
+          <Text style={styles.playlistSuggestionsText}>
+            fun, upbeat{'\n'}playlist for a{'\n'}party
+          </Text>
+        </LinearGradient>
+        <LinearGradient
+          colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.playlistSuggestions}
+        >
+          <Text style={styles.playlistSuggestionsText}>
+            energentic, upbeat{'\n'}playlist for going{'\n'}on a run
+          </Text>
+        </LinearGradient>
+      </ScrollView>
+      <Text style={styles.recentActivityTitle}>Recent Activity</Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: '#F8F8FF',
+    paddingBottom: 40,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  scrollView: {
+    backgroundColor: '#F8F8FF',
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  header: {
+    width: '100%',
+    height: 134,
+    backgroundColor: '#E7E6FF',
   },
-  title: {
+  tempLogo: {
+    width: 163,
+    height: 78,
+    marginLeft: 0,
+    marginTop: 67,
+    fontFamily: 'Inter', //fix font, it's not getting applied right now
+    fontStyle: 'normal',
+    fontWeight: 400,
+    fontSize: 36,
+    lineHeight: 44,
     textAlign: 'center',
+    color: '#9267DC',
   },
-  code: {
-    textTransform: 'uppercase',
+  suggestedPromptsTitle: {
+    marginLeft: 26,
+    marginTop: 20,
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
+    fontWeight: 400,
+    fontSize: 28,
+    lineHeight: 44,
+    color: '#4491E9',
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  playlistSuggestionsRow: {
+    paddingTop: 28,
+    paddingLeft: 28,
+    paddingRight: 48,
+    gap: 32,
   },
+  playlistSuggestions: {
+    width: 123,
+    height: 79,
+    flexGrow: 0,
+    borderWidth: 1,
+    borderColor: '#C9A5FF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  playlistSuggestionsText: {
+    textAlign: 'center',
+    color: '#5F5F5F',
+    fontSize: 14,
+  },
+  recentActivityTitle: {
+    marginLeft: 26,
+    marginTop: 50,
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
+    fontWeight: 400,
+    fontSize: 28,
+    lineHeight: 44,
+    color: '#4491E9',
+  },
+
 });
