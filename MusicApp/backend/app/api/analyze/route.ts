@@ -6,18 +6,11 @@ const ai = new GoogleGenAI({
 });
 
 const VIBE_PROMPT = `
-Analyze this image for the purpose of creating a music playlist with 10-15 songs.
+Analyze this image for the purpose of creating a music playlist.
 
-Identify:
-- setting
-- mood
-- atmosphere
-- energy level
-- season
-- time of day
-- visual aesthetic
+First, identify the overall vibe of the image.
 
-Use those details to discern the overall vibe.
+Then recommend 10 songs that would fit that vibe. Choose real songs by real artists that are appropriate for the setting, mood, atmosphere, energy, season, time of day, and visual aesthetic.
 
 Return ONLY valid JSON in this exact format:
 
@@ -29,8 +22,20 @@ Return ONLY valid JSON in this exact format:
   "energy": "low, medium, or high",
   "season": "season",
   "timeOfDay": "time of day",
-  "aesthetic": "visual aesthetic"
+  "aesthetic": "visual aesthetic",
+  "songs": [
+    {
+      "title": "Song title",
+      "artist": "Artist name"
+    },
+    {
+      "title": "Song title",
+      "artist": "Artist name"
+    }
+  ]
 }
+
+Include exactly 10 songs.
 `;
 
 export async function POST(request: NextRequest) {
@@ -47,9 +52,7 @@ export async function POST(request: NextRequest) {
     }
 
     const imageBuffer = await image.arrayBuffer();
-
     const base64Image = Buffer.from(imageBuffer).toString("base64");
-
     const mimeType = image.type || "image/jpeg";
 
     const response = await ai.models.generateContent({
@@ -76,7 +79,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Remove markdown code fences if Gemini adds them.
     const cleanedText = text
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
