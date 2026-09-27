@@ -1,32 +1,130 @@
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { useColorScheme } from 'react-native';
+import { Tabs } from 'expo-router';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 
-import { Colors } from '@/constants/theme';
-
-export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+function CustomNavBar({ state, descriptors, navigation }: any) {
+  const router = useRouter();
 
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
+    <View style={styles.tabBarContainer}>
+      <View style={styles.tabBar}>
 
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+        {/* Home */}
+        <Pressable
+          style={styles.tab}
+          onPress={() => router.push('/home')}
+        >
+          <Ionicons
+            name="home-outline"
+            size={40}
+            color="#9267DC"
+          />
+        </Pressable>
+
+        {/* Camera */}
+        <Pressable
+          style={styles.cameraButton}
+          onPress={() => router.push('/')} // goes to index.tsx b/c that's our create a playlist page right now
+        >
+          <Ionicons
+            name="camera-outline"
+            size={40}
+            color="white"
+          />
+        </Pressable>
+
+        {/* Explore */}
+        <Pressable
+          style={styles.tab}
+          onPress={() => router.push('/friends')}
+        >
+          <Ionicons
+            name="people-outline"
+            size={40}
+            color="#9267DC"
+          />
+        </Pressable>
+
+      </View>
+    </View>
   );
 }
+
+export default function AppTabs() {
+  return (
+    <Tabs
+      tabBar={(props) => <CustomNavBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Home',
+        }}
+      />
+
+      <Tabs.Screen
+        name="camera"
+        options={{
+          title: 'Camera',
+        }}
+      />
+
+      <Tabs.Screen
+        name="explore"
+        options={{
+          title: 'Explore',
+        }}
+      />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  tabBarContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+
+  tabBar: {
+    width: '100%',
+    height: 100,
+    backgroundColor: '#E7E6FF',
+
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+
+    position: 'relative',
+  },
+
+  tab: {
+    width: 100,
+    height: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  cameraButton: {
+    width: 100,
+    height: 100,
+    borderRadius: 65,
+
+    backgroundColor: '#9267DC',
+
+    justifyContent: 'center',
+    alignItems: 'center',
+
+    position: 'relative',
+    top: -30,
+
+    borderWidth: 12,
+    borderColor: '#E7E6FF',
+  },
+});

@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 
 type Song = {
   title: string;
@@ -29,7 +30,7 @@ type VibeResult = {
   songs: Song[];
 };
 
-export default function HomeScreen() {
+export default function HomeScreen() { // Create a playlist page
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [vibe, setVibe] = useState<VibeResult | null>(null);
   const [loading, setLoading] = useState(false);
