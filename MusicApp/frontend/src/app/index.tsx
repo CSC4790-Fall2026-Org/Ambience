@@ -30,7 +30,7 @@ type VibeResult = {
   songs: Song[];
 };
 
-export default function HomeScreen() { // Create a playlist page
+export default function HomeScreen() { // Create a playlist page, later on just change index.tsx to open to sign in/sign up page
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [vibe, setVibe] = useState<VibeResult | null>(null);
   const [loading, setLoading] = useState(false);
