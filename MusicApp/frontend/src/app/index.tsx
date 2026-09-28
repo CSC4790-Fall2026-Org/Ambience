@@ -30,7 +30,7 @@ type VibeResult = {
   songs: Song[];
 };
 
-export default function HomeScreen() { // Create a playlist page, later on just change index.tsx to open to sign in/sign up page
+export default function HomeScreen() { // Create a playlist page, later on just change this to open to sign in/sign up page
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [vibe, setVibe] = useState<VibeResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -129,17 +129,15 @@ export default function HomeScreen() { // Create a playlist page, later on just 
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+    <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.tempLogo}>Logo</Text>
+        </View>
         {/* TITLE */}
-        <Text style={styles.title}>YOUR VIBE</Text>
+        <Text style={styles.title}>Create A Playlist</Text>
 
         <Text style={styles.subtitle}>
-          Take a photo and let AI turn the moment
-          into a music vibe.
+          Give us a feeling. We’ll find the songs.
         </Text>
 
         {/* PHOTO */}
@@ -307,7 +305,6 @@ export default function HomeScreen() { // Create a playlist page, later on just 
           </View>
         )}
       </ScrollView>
-    </View>
   );
 }
 
@@ -317,8 +314,12 @@ export default function HomeScreen() { // Create a playlist page, later on just 
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: '#F7F3EE',
+    backgroundColor: '#F8F8FF',
+    paddingBottom: 40,
+  },
+
+  scrollView: {
+    backgroundColor: '#F8F8FF',
   },
 
   content: {
@@ -327,11 +328,35 @@ const styles = StyleSheet.create({
     paddingBottom: 50,
   },
 
-  title: {
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: 2,
+  header: {
+    width: '100%',
+    height: 134,
+    backgroundColor: '#E7E6FF',
+  },
+
+  tempLogo: {
+    width: 163,
+    height: 78,
+    marginLeft: 0,
+    marginTop: 67,
+    fontFamily: 'Inter', //fix font, it's not getting applied right now
+    fontStyle: 'normal',
+    fontWeight: 400,
+    fontSize: 36,
+    lineHeight: 44,
     textAlign: 'center',
+    color: '#9267DC',
+  },
+
+  title: {
+    marginLeft: 26,
+    marginTop: 20,
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
+    fontWeight: 400,
+    fontSize: 28,
+    lineHeight: 44,
+    color: '#4491E9',
   },
 
   subtitle: {
