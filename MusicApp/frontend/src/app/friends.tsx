@@ -1,163 +1,161 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { Feather, Ionicons } from '@expo/vector-icons';
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Header } from '@/components/header';
+import { ProfilePic } from '@/components/profile-pic';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+//hardcoded/filler data until the backend is connected
+const friends = [
+  'GJ', 'SO', 'EW', 'JD', 'TS', 'HS',
+  'OR', 'SC', 'KH', 'JS', 'SV', 'CE',
+  'JS', 'OP', 'BS', 'EB', 'AJ', 'AC',
+];
+
+export default function FriendsScreen() {
+  const [search, setSearch] = useState('');
 
   return (
     <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+      style={styles.scrollView}
+      contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      bounces={false}
+      overScrollMode="never"
+    >
+      <Header />
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
+      {/* Title */}
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>Friends</Text>
+        <Pressable style={styles.addFriendButton}>
+          <Feather name="user-plus" size={20} color="#4491E9" />
+        </Pressable>
+      </View>
 
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+      {/* Search */}
+      <View style={styles.searchField}>
+        <Ionicons name="search" size={16} color="#9267DC" />
+        <TextInput
+          style={styles.searchInput}
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search your friends"
+          placeholderTextColor="#9267DC"
+          selectionColor="#9267DC"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        <Pressable onPress={() => setSearch('')} hitSlop={12}>
+          <Ionicons name="close-circle" size={16} color="#9267DC" />
+        </Pressable>
+      </View>
 
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
+      {/* Friends */}
+      {friends.map((initials, index) => (
+        <Pressable
+          key={index}
+          onPress={() =>
+            router.push({
+              pathname: '/friend-profile',
+              params: { initials, colorIndex: index, name: 'Friend Name', username: '@username' },
+            })
+          }
+          style={({ pressed }) => [styles.friendRow, pressed && styles.pressed]}
+        >
+          <ProfilePic initials={initials} colorIndex={index} />
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-      </ThemedView>
+          <View style={styles.friendInfo}>
+            <Text style={styles.friendName}>Friend Name</Text>
+            <Text style={styles.username}>@username</Text>
+          </View>
+        </Pressable>
+      ))}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   scrollView: {
-    flex: 1,
-  },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    backgroundColor: '#F8F8FF',
   },
   container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
+    //124 to clear the 100px tab bar
+    paddingBottom: 124,
   },
-  titleContainer: {
-    gap: Spacing.three,
+
+  titleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
+    justifyContent: 'space-between',
+    paddingLeft: 22,
+    paddingRight: 33,
+    marginTop: 4,
   },
-  centerText: {
-    textAlign: 'center',
+  title: {
+    fontFamily: 'IntelOneMono',
+    fontSize: 32,
+    lineHeight: 44,
+    color: '#4491E9',
+  },
+  addFriendButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#C9E2FF',
+  },
+
+  searchField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 44,
+    marginHorizontal: 24,
+    marginTop: 13,
+    marginBottom: 7.5,
+    paddingHorizontal: 8,
+    gap: 4,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.08)',
+  },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    padding: 0,
+    fontSize: 13,
+    fontWeight: '500',
+    color: '#9267DC',
+  },
+
+  //the 64px profile pics repeat every 89px so each row adds 12.5px above and below
+  friendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 29,
+    paddingVertical: 12.5,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
+  friendInfo: {
+    flex: 1,
   },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+  friendName: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 18,
+    lineHeight: 22,
+    color: '#1A1A1A',
   },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  username: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    lineHeight: 15,
+    color: '#5D5D5D',
   },
 });
