@@ -10,15 +10,13 @@ Analyze this image for the purpose of creating a music playlist.
 
 First, identify the overall vibe of the image.
 
-Then recommend 10 songs that would fit that vibe. Choose real songs by real artists that are appropriate for the setting, mood, atmosphere, energy, season, time of day, and visual aesthetic.
+Then recommend 10-15 songs that would fit that vibe. Choose real songs by real artists that are appropriate for the setting, mood, atmosphere, energy, season, time of day, and visual aesthetic.
 
 Return ONLY valid JSON in this exact format:
 
 {
   "vibe": "short overall description",
-  "setting": "description",
   "mood": "description",
-  "atmosphere": "description",
   "energy": "low, medium, or high",
   "season": "season",
   "timeOfDay": "time of day",

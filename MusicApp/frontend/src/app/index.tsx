@@ -1,13 +1,16 @@
-//default gemini layout, change later with figma
 import React, { useState } from 'react';
+import Svg, { Path } from 'react-native-svg';
+
 import {
   ActivityIndicator,
   Alert,
   Image,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -20,9 +23,7 @@ type Song = {
 
 type VibeResult = {
   vibe: string;
-  setting: string;
   mood: string;
-  atmosphere: string;
   energy: string;
   season: string;
   timeOfDay: string;
@@ -30,26 +31,53 @@ type VibeResult = {
   songs: Song[];
 };
 
-export default function HomeScreen() { // Create a playlist page, later on just change this to open to sign in/sign up page
+const SUGGESTED_VIBES = [
+  'Rainy train ride',
+  'Midnight drive',
+  'Golden hour',
+  'Sunday morning',
+  'Summer nostalgia',
+];
+
+function CameraIcon() {
+  return (
+    <Svg width={40} height={40} viewBox="0 0 43 39" fill="none">
+      <Path
+        d="M37.5417 28.3333C37.5417 29.1069 37.2344 29.8487 36.6874 30.3957C36.1405 30.9427 35.3986 31.25 34.625 31.25H8.37504C7.60149 31.25 6.85963 30.9427 6.31265 30.3957C5.76566 29.8487 5.45837 29.1069 5.45837 28.3333V12.2917C5.45837 11.5181 5.76566 10.7763 6.31265 10.2293C6.85963 9.68229 7.60149 9.375 8.37504 9.375H14.2084L17.125 5H25.875L28.7917 9.375H34.625C35.3986 9.375 36.1405 9.68229 36.6874 10.2293C37.2344 10.7763 37.5417 11.5181 37.5417 12.2917V28.3333Z"
+        stroke="white"
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M21.5 25.4167C24.7217 25.4167 27.3334 22.805 27.3334 19.5833C27.3334 16.3617 24.7217 13.75 21.5 13.75C18.2784 13.75 15.6667 16.3617 15.6667 19.5833C15.6667 22.805 18.2784 25.4167 21.5 25.4167Z"
+        stroke="white"
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export default function HomeScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [description, setDescription] = useState('');
   const [vibe, setVibe] = useState<VibeResult | null>(null);
   const [loading, setLoading] = useState(false);
 
   const takePhoto = async () => {
     try {
-      // Ask the user for camera permission
-      const permission =
-        await ImagePicker.requestCameraPermissionsAsync();
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
 
       if (!permission.granted) {
         Alert.alert(
           'Camera Permission',
-          'Please allow camera access to take a photo.'
+          'Please allow camera access to take a photo.',
         );
         return;
       }
 
-      // Open the phone camera
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
@@ -57,71 +85,52 @@ export default function HomeScreen() { // Create a playlist page, later on just 
         quality: 0.8,
       });
 
-      // User cancelled the camera
-      if (result.canceled || !result.assets?.length) {
-        return;
-      }
+      if (result.canceled || !result.assets?.length) return;
 
-      const photo = result.assets[0];
-
-      // Show the photo in the app
-      setImageUri(photo.uri);
-
-      // Clear any previous vibe
+      setImageUri(result.assets[0].uri);
       setVibe(null);
-
-      // Send photo to Gemini
-      await analyzePhoto(photo.uri);
     } catch (error) {
       console.error(error);
-
-      Alert.alert(
-        'Camera Error',
-        'Something went wrong while taking the photo.'
-      );
+      Alert.alert('Camera Error', 'Something went wrong while taking the photo.');
     }
   };
 
-  const analyzePhoto = async (uri: string) => {
+  const analyzePhoto = async () => {
+    if (!imageUri) {
+      Alert.alert(
+        'Add a photo',
+        'Take a photo first. Text-only playlist generation is not connected yet.',
+      );
+      return;
+    }
+
     setLoading(true);
+    setVibe(null);
 
     try {
       const formData = new FormData();
-
-      const imageResponse = await fetch(uri);
+      const imageResponse = await fetch(imageUri);
       const imageBlob = await imageResponse.blob();
 
-      formData.append(
-        'image',
-        imageBlob,
-        'vibe-photo.jpg'
-      );
+      formData.append('image', imageBlob, 'vibe-photo.jpg');
 
-      // Send the photo to the Next.js backend
-      // Replace the IP below if your computer's IP changes
-      const response = await fetch(
-        'http://10.4.54.141:3000/api/analyze',
-        {
-          method: 'POST',
-          body: formData,
-        }
-      );
+      const response = await fetch('http://10.4.54.141:3000/api/analyze', {
+        method: 'POST',
+        body: formData,
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || 'Failed to analyze image.'
-        );
+        throw new Error(data.error || 'Failed to analyze image.');
       }
 
       setVibe(data);
     } catch (error) {
       console.error('Analysis error:', error);
-
       Alert.alert(
         'Analysis Failed',
-        'We could not analyze your photo. Make sure your Next.js backend is running.'
+        'We could not analyze your photo. Make sure your Next.js backend is running and your phone can reach your computer.',
       );
     } finally {
       setLoading(false);
@@ -129,418 +138,595 @@ export default function HomeScreen() { // Create a playlist page, later on just 
   };
 
   return (
-    <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
+    <View style={styles.screen}>
+      <StatusBar barStyle="dark-content" backgroundColor="#E9E7FF" />
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.header}>
-          <Text style={styles.tempLogo}>Logo</Text>
+          <Text style={styles.logo}>Logo</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
+            style={styles.profileButton}
+            onPress={() => Alert.alert('Profile', 'Profile is coming soon.')}
+          >
+            <Text style={styles.profileIcon}>●</Text>
+          </Pressable>
         </View>
-        {/* TITLE */}
-        <Text style={styles.title}>Create A Playlist</Text>
 
-        <Text style={styles.subtitle}>
-          Give us a feeling. We’ll find the songs.
-        </Text>
+        <View style={styles.content}>
+          <Text style={styles.title}>Create A Playlist</Text>
+          <Text style={styles.subtitle}>
+            Give us a feeling. We’ll find the songs.
+          </Text>
 
-        {/* PHOTO */}
-        <View style={styles.photoContainer}>
-          {imageUri ? (
-            <Image
-              source={{ uri: imageUri }}
-              style={styles.photo}
-              resizeMode="cover"
+          <Pressable
+            accessibilityRole="button"
+            onPress={takePhoto}
+            disabled={loading}
+            style={({ pressed }) => [
+              styles.photoCard,
+              pressed && styles.pressed,
+            ]}
+          >
+            <LinearGradient
+              colors={['#E3E9FF', '#F1E3FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.photoGradient}
+            >
+              {imageUri ? (
+                <Image source={{ uri: imageUri }} style={styles.thumbnail} />
+              ) : (
+                <View style={styles.cameraCircle}>
+                  <CameraIcon />
+                </View>
+              )}
+              <View style={styles.photoTextWrap}>
+                <Text style={styles.photoTitle}>
+                  {imageUri ? 'Photo selected' : 'Snap a photo'}
+                </Text>
+                <Text style={styles.photoSubtitle}>
+                  {imageUri ? 'Tap to retake your photo' : 'We’ll detect the mood'}
+                </Text>
+              </View>
+              <Text style={styles.cardChevron}>›</Text>
+            </LinearGradient>
+          </Pressable>
+
+          <View style={styles.orRow}>
+            <View style={styles.orLine} />
+            <Text style={styles.orText}>or</Text>
+            <View style={styles.orLine} />
+          </View>
+
+          <LinearGradient
+            colors={['#E5EDFF', '#F0E4FF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.inputGradient}
+          >
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Describe the vibe..."
+              placeholderTextColor="#9467D7"
+              multiline
+              textAlignVertical="center"
+              style={styles.vibeInput}
+              accessibilityLabel="Describe the vibe"
             />
-          ) : (
-            <View style={styles.placeholder}>
-              <Text style={styles.cameraEmoji}>📸</Text>
+          </LinearGradient>
 
-              <Text style={styles.placeholderTitle}>
-                Capture a moment
-              </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={analyzePhoto}
+            disabled={loading}
+            style={({ pressed }) => [
+              styles.generateButton,
+              pressed && styles.pressed,
+              loading && styles.disabledButton,
+            ]}
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <>
+                <Text style={styles.generateText}>Generate my playlist</Text>
+                <Text style={styles.generateArrow}>➜</Text>
+              </>
+            )}
+          </Pressable>
 
-              <Text style={styles.placeholderSubtitle}>
-                We'll analyze the vibe
-              </Text>
+          <Text style={styles.suggestedHeading}>Suggested vibes</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.suggestedList}
+          >
+            {SUGGESTED_VIBES.map((item) => (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                onPress={() => setDescription(item)}
+                style={({ pressed }) => [
+                  styles.suggestion,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <LinearGradient
+                  colors={['#E1E9FF', '#F1E2FF']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.suggestionGradient}
+                >
+                  <View style={styles.suggestionDot} />
+                  <Text style={styles.suggestionText}>{item}</Text>
+                </LinearGradient>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          {loading && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="small" color="#9564DE" />
+              <Text style={styles.loadingText}>Finding your vibe...</Text>
+            </View>
+          )}
+
+          {vibe && !loading && (
+            <View style={styles.resultContainer}>
+              <Text style={styles.resultEyebrow}>YOUR VIBE</Text>
+              <Text style={styles.resultTitle}>{vibe.vibe}</Text>
+              <View style={styles.detailGrid}>
+                {[
+                  ['Mood', vibe.mood],
+                  ['Energy', vibe.energy],
+                  ['Season', vibe.season],
+                  ['Time', vibe.timeOfDay],
+                  ['Aesthetic', vibe.aesthetic],
+                ].map(([label, value]) => (
+                  <View key={label} style={styles.detailPill}>
+                    <Text style={styles.detailLabel}>{label}</Text>
+                    <Text style={styles.detailValue}>{value}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.songsSection}>
+                <Text style={styles.songsTitle}>Songs for your vibe</Text>
+                <Text style={styles.songsSubtitle}>
+                  Songs we think fit this moment
+                </Text>
+                {vibe.songs?.map((song, index) => (
+                  <View
+                    key={`${song.title}-${song.artist}-${index}`}
+                    style={styles.songRow}
+                  >
+                    <Text style={styles.songNumber}>{index + 1}</Text>
+                    <View style={styles.songInfo}>
+                      <Text style={styles.songTitle}>{song.title}</Text>
+                      <Text style={styles.songArtist}>{song.artist}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
             </View>
           )}
         </View>
-
-        {/* CAMERA BUTTON */}
-        <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={takePhoto}
-          disabled={loading}
-        >
-          <Text style={styles.buttonText}>
-            {loading ? 'ANALYZING...' : 'TAKE A PHOTO'}
-          </Text>
-        </Pressable>
-
-        {/* LOADING */}
-        {loading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" />
-
-            <Text style={styles.loadingText}>
-              Finding your vibe...
-            </Text>
-          </View>
-        )}
-
-        {/* GEMINI RESULT */}
-        {vibe && !loading && (
-          <View style={styles.resultContainer}>
-            <Text style={styles.resultTitle}>
-              ✨ YOUR VIBE
-            </Text>
-
-            <Text style={styles.vibeText}>
-              {vibe.vibe}
-            </Text>
-
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>
-                Mood
-              </Text>
-
-              <Text style={styles.detailValue}>
-                {vibe.mood}
-              </Text>
-            </View>
-
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>
-                Energy
-              </Text>
-
-              <Text style={styles.detailValue}>
-                {vibe.energy}
-              </Text>
-            </View>
-
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>
-                Season
-              </Text>
-
-              <Text style={styles.detailValue}>
-                {vibe.season}
-              </Text>
-            </View>
-
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>
-                Time
-              </Text>
-
-              <Text style={styles.detailValue}>
-                {vibe.timeOfDay}
-              </Text>
-            </View>
-
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>
-                Aesthetic
-              </Text>
-
-              <Text style={styles.detailValue}>
-                {vibe.aesthetic}
-              </Text>
-            </View>
-
-            <View style={styles.detailSection}>
-              <Text style={styles.detailLabel}>
-                Setting
-              </Text>
-
-              <Text style={styles.description}>
-                {vibe.setting}
-              </Text>
-            </View>
-
-            <View style={styles.detailSection}>
-              <Text style={styles.detailLabel}>
-                Atmosphere
-              </Text>
-
-              <Text style={styles.description}>
-                {vibe.atmosphere}
-              </Text>
-            </View>
-
-            {/* SONG RECOMMENDATIONS */}
-            <View style={styles.songsSection}>
-              <Text style={styles.songsTitle}>
-                🎵 SONGS FOR YOUR VIBE
-              </Text>
-
-              <Text style={styles.songsSubtitle}>
-                Songs Gemini thinks fit this moment
-              </Text>
-
-              {vibe.songs?.map((song, index) => (
-                <View
-                  key={`${song.title}-${song.artist}-${index}`}
-                  style={styles.songRow}
-                >
-                  <View style={styles.songNumberContainer}>
-                    <Text style={styles.songNumber}>
-                      {index + 1}
-                    </Text>
-                  </View>
-
-                  <View style={styles.songInfo}>
-                    <Text style={styles.songTitle}>
-                      {song.title}
-                    </Text>
-
-                    <Text style={styles.songArtist}>
-                      {song.artist}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
       </ScrollView>
+
+      <View style={styles.bottomNav}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Home"
+          onPress={() => {}}
+          style={styles.navItem}
+        >
+          <Text style={styles.navIcon}>⌂</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Camera"
+          onPress={takePhoto}
+          style={styles.activeCamera}
+        >
+          <Text style={styles.activeCameraIcon}>▣</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Profile"
+          onPress={() => Alert.alert('Profile', 'Profile is coming soon.')}
+          style={styles.navItem}
+        >
+          <Text style={styles.navIcon}>♧</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
-/* ------------------------------------------------ */
-/* STYLES                                           */
-/* ------------------------------------------------ */
-
 const styles = StyleSheet.create({
-  container: {
+  screen: {
+    flex: 1,
     backgroundColor: '#F8F8FF',
-    paddingBottom: 40,
   },
-
   scrollView: {
+    flex: 1,
     backgroundColor: '#F8F8FF',
   },
-
-  content: {
-    padding: 24,
-    paddingTop: 70,
-    paddingBottom: 50,
+  scrollContent: {
+    paddingBottom: 24,
   },
-
   header: {
-    width: '100%',
     height: 134,
-    backgroundColor: '#E7E6FF',
-  },
-
-  tempLogo: {
-    width: 163,
-    height: 78,
-    marginLeft: 0,
-    marginTop: 67,
-    fontFamily: 'Inter', //fix font, it's not getting applied right now
-    fontStyle: 'normal',
-    fontWeight: 400,
-    fontSize: 36,
-    lineHeight: 44,
-    textAlign: 'center',
-    color: '#9267DC',
-  },
-
-  title: {
-    marginLeft: 26,
-    marginTop: 20,
-    fontFamily: 'Intel One Mono',
-    fontStyle: 'normal',
-    fontWeight: 400,
-    fontSize: 28,
-    lineHeight: 44,
-    color: '#4491E9',
-  },
-
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: 'center',
-    marginTop: 10,
-    marginBottom: 30,
-    color: '#666',
-  },
-
-  photoContainer: {
-    width: '100%',
-    aspectRatio: 4 / 3,
-    borderRadius: 24,
-    overflow: 'hidden',
-    backgroundColor: '#E7E0D8',
-  },
-
-  photo: {
-    width: '100%',
-    height: '100%',
-  },
-
-  placeholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  cameraEmoji: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-
-  placeholderTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
-
-  placeholderSubtitle: {
-    marginTop: 6,
-    color: '#777',
-  },
-
-  button: {
-    marginTop: 22,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#111',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  buttonPressed: {
-    opacity: 0.7,
-  },
-
-  buttonText: {
-    color: '#FFF',
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-
-  loadingContainer: {
-    alignItems: 'center',
-    marginTop: 28,
-  },
-
-  loadingText: {
-    marginTop: 12,
-    fontSize: 15,
-    color: '#666',
-  },
-
-  resultContainer: {
-    marginTop: 30,
-    padding: 22,
-    borderRadius: 24,
-    backgroundColor: '#FFF',
-  },
-
-  resultTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-
-  vibeText: {
-    fontSize: 24,
-    lineHeight: 32,
-    fontWeight: '700',
-    marginTop: 12,
-    marginBottom: 20,
-  },
-
-  detailRow: {
+    paddingHorizontal: 36,
+    paddingTop: 42,
+    backgroundColor: '#E9E7FF',
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEE',
   },
-
-  detailLabel: {
+  logo: {
+    color: '#9267DC',
+    fontSize: 36,
+    fontWeight: '400',
+  },
+  profileButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#9A72F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#B8A3FF',
+  },
+  profileIcon: {
+    color: '#F5F1FF',
+    fontSize: 28,
+    lineHeight: 34,
+  },
+  content: {
+    paddingHorizontal: 27,
+    paddingTop: 17,
+  },
+  title: {
+    color: '#4491E9',
+    fontSize: 27,
+    lineHeight: 36,
+    fontWeight: '400',
+    letterSpacing: 1.1,
+  },
+  subtitle: {
+    color: '#9267DC',
+    fontSize: 15,
+    marginTop: 3,
+    marginBottom: 31,
+  },
+  photoCard: {
+    height: 98,
+    borderRadius: 10,
+    overflow: 'hidden',
+    borderWidth: 1.2,
+    borderColor: '#6477FF',
+    shadowColor: '#7B72C9',
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  photoGradient: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+  },
+  cameraCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#B69AFB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#8065D0',
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  cameraIcon: {
+    color: '#FFFFFF',
+    fontSize: 39,
+    fontWeight: '700',
+  },
+  thumbnail: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+  },
+  photoTextWrap: {
+    flex: 1,
+    marginLeft: 13,
+  },
+  photoTitle: {
+    color: '#9267DC',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  photoSubtitle: {
+    color: '#A789E4',
+    fontSize: 14,
+    marginTop: 2,
+  },
+  cardChevron: {
+    color: '#9267DC',
+    fontSize: 32,
+    paddingHorizontal: 5,
+  },
+  orRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 22,
+    gap: 10,
+  },
+  orLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#C9D9FF',
+  },
+  orText: {
+    color: '#4491E9',
+    fontSize: 18,
+  },
+  inputGradient: {
+    height: 150,
+    borderRadius: 9,
+    borderWidth: 1.2,
+    borderColor: '#6477FF',
+    overflow: 'hidden',
+    shadowColor: '#7B72C9',
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  vibeInput: {
+    flex: 1,
+    paddingHorizontal: 10,
+    paddingTop: 75,
+    paddingBottom: 12,
+    color: '#5F55A9',
+    fontSize: 16,
+    textAlignVertical: 'center',
+    transform: [{ translateY: -10 }],
+    includeFontPadding: false,
+  },
+  generateButton: {
+    minHeight: 39,
+    alignSelf: 'flex-end',
+    marginTop: 16,
+    marginBottom: 27,
+    paddingHorizontal: 11,
+    borderRadius: 10,
+    backgroundColor: '#A98AF1',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+    shadowColor: '#8065D0',
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  generateText: {
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
-    color: '#555',
   },
-
-  detailValue: {
-    flex: 1,
-    textAlign: 'right',
-    marginLeft: 20,
+  generateArrow: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    lineHeight: 25,
+    fontWeight: '700',
+  },
+  disabledButton: {
+    opacity: 0.65,
+  },
+  suggestedHeading: {
+    color: '#4491E9',
+    fontSize: 15,
+    marginLeft: 8,
+    marginBottom: 13,
+    textDecorationLine: 'underline',
+    letterSpacing: 0.4,
+  },
+  suggestedList: {
+    paddingHorizontal: 5,
+    paddingBottom: 12,
+    gap: 12,
+  },
+  suggestion: {
+    borderRadius: 22,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#6877FF',
+    shadowColor: '#7469B8',
+    shadowOpacity: 0.16,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  suggestionGradient: {
+    height: 45,
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  suggestionDot: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#B9A1F6',
+    borderWidth: 1,
+    borderColor: '#D0C2FF',
+  },
+  suggestionText: {
+    fontFamily: 'IntelOneMono',
+    color: '#9278C7',
     fontSize: 14,
-    color: '#333',
+    paddingRight: 4,
   },
-
-  detailSection: {
-    marginTop: 18,
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+    gap: 9,
   },
-
-  description: {
-    marginTop: 6,
-    lineHeight: 21,
-    color: '#444',
+  loadingText: {
+    color: '#9267DC',
+    fontSize: 14,
   },
-
-  /* SONGS */
-
-  songsSection: {
-    marginTop: 28,
-    paddingTop: 22,
-    borderTopWidth: 1,
-    borderTopColor: '#EEE',
+  resultContainer: {
+    marginTop: 22,
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2D8FF',
   },
-
-  songsTitle: {
-    fontSize: 18,
+  resultEyebrow: {
+    color: '#9267DC',
+    fontSize: 13,
     fontWeight: '800',
     letterSpacing: 1,
   },
-
-  songsSubtitle: {
+  resultTitle: {
+    color: '#4491E9',
+    fontSize: 22,
+    fontWeight: '700',
     marginTop: 6,
     marginBottom: 14,
-    fontSize: 14,
-    color: '#777',
   },
-
+  detailGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  detailPill: {
+    backgroundColor: '#F2EEFF',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    minWidth: '30%',
+    flexGrow: 1,
+  },
+  detailLabel: {
+    color: '#9267DC',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  detailValue: {
+    color: '#494064',
+    fontSize: 13,
+    marginTop: 3,
+  },
+  descriptionSection: {
+    marginTop: 15,
+  },
+  descriptionText: {
+    color: '#514A66',
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4,
+  },
+  songsSection: {
+    marginTop: 20,
+    paddingTop: 17,
+    borderTopWidth: 1,
+    borderTopColor: '#EEE8FF',
+  },
+  songsTitle: {
+    color: '#9267DC',
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  songsSubtitle: {
+    color: '#81788F',
+    fontSize: 13,
+    marginTop: 4,
+    marginBottom: 8,
+  },
   songRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEE',
+    borderBottomColor: '#F0ECF8',
   },
-
-  songNumberContainer: {
-    width: 34,
-    alignItems: 'center',
-  },
-
   songNumber: {
-    fontSize: 14,
+    width: 28,
+    color: '#9267DC',
+    fontSize: 13,
     fontWeight: '700',
-    color: '#999',
   },
-
   songInfo: {
     flex: 1,
-    marginLeft: 8,
   },
-
   songTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#222',
-  },
-
-  songArtist: {
-    marginTop: 3,
+    color: '#342E44',
     fontSize: 14,
-    color: '#777',
+    fontWeight: '700',
+  },
+  songArtist: {
+    color: '#81788F',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  bottomNav: {
+    height: 92,
+    backgroundColor: '#E9E7FF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: 22,
+    borderTopWidth: 1,
+    borderTopColor: '#E1DCFF',
+  },
+  navItem: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navIcon: {
+    color: '#9267DC',
+    fontSize: 47,
+    lineHeight: 54,
+  },
+  activeCamera: {
+    width: 98,
+    height: 98,
+    borderRadius: 49,
+    backgroundColor: '#9564DE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -28,
+    borderWidth: 7,
+    borderColor: '#E9E7FF',
+  },
+  activeCameraIcon: {
+    color: '#FFFFFF',
+    fontSize: 43,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.78,
   },
 });
