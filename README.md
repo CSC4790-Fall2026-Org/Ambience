@@ -12,7 +12,7 @@ A music and social app built with React Native, Expo, and Next.js.
 * TypeScript
 
 ## Prerequisites
-The following should be installed:
+These should be installed:
 
 * Node.js
 * npm
@@ -42,6 +42,7 @@ npm install
 ```
 
 ## Running the Application
+Use the main branch, and add MAC address in route.ts.
 
 ### 1. Start the Backend
 
