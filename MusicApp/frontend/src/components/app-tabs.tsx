@@ -71,21 +71,28 @@ export default function AppTabs() {
       <Tabs.Screen
         name="index"
         options={{
+          title: 'Create Playlist',
+        }}
+      />
+
+      <Tabs.Screen
+        name="home"
+        options={{
           title: 'Home',
         }}
       />
 
       <Tabs.Screen
-        name="camera"
+        name="friends"
         options={{
-          title: 'Camera',
+          title: 'Friends',
         }}
       />
 
       <Tabs.Screen
-        name="explore"
+        name="profile"
         options={{
-          title: 'Explore',
+          title: 'Profile',
         }}
       />
     </Tabs>

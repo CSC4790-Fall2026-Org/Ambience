@@ -39,7 +39,6 @@ Include exactly 10 songs.
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
-
     const image = formData.get("image");
 
     if (!image || !(image instanceof File)) {
