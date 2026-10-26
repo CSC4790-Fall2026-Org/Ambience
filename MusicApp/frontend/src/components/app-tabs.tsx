@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 //pages that need to show no nav bar (signed-out pages)
-const  HIDDEN = ['sign-up'];
+const  HIDDEN = ['sign-up', 'index'];
 
 function CustomNavBar({ state, descriptors, navigation }: any) {
   const router = useRouter();

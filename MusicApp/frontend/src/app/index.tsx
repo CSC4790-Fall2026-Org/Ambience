@@ -1,6 +1,7 @@
 import { Text, View, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
 
-export default function LogIn() { // remove nav bar from log in page after implementing authentication and sign in button
+export default function LogIn() {
     return (
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
         <Text style={styles.loginTitle}>Log in</Text>
@@ -23,16 +24,14 @@ export default function LogIn() { // remove nav bar from log in page after imple
             <Pressable
                 style={styles.signInButton}
                 onPress={() => {
-                    // Sign in logic
+                    router.push('/home');
                 }}
                 >
                 <Text style={styles.signInText}>Sign In</Text>
             </Pressable>
             <Pressable
                 style={styles.signupButton}
-                onPress={() => {
-                    // Go to sign up page
-                }}
+                onPress={() => router.push('/sign-up')}
                 >
                 <Text style={styles.signUpText}>Don't have an account yet?</Text>
             </Pressable>
