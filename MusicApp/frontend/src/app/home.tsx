@@ -1,8 +1,11 @@
 import { Text, View, ScrollView, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Header } from '@/components/header';
+import { useRouter } from 'expo-router';
 
 export default function HomeScreen() {
-    
+    const router = useRouter();
+
     const activity = [
     {
       initials: 'GJ',
@@ -36,9 +39,7 @@ export default function HomeScreen() {
   ];
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.tempLogo}>Logo</Text>
-      </View>
+      <Header />
       <Text style={styles.suggestedPromptsTitle}>Made For You</Text>
       {/* Made For You Text Prompts */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playlistSuggestionsRow}>
@@ -295,48 +296,48 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     width: 383,
-},
-trackText: {
-  flexShrink: 1,
-},
-artistName: {
-  fontFamily: 'Inter',
-  fontSize: 16,
-  color: '#5D5D5D',
-  marginLeft: 25,
-  marginTop: 1,
-},
-starRating: {
-  flexDirection: 'row',
-  marginRight: 83,
-  marginTop: 10,
-},
-star: {
-  fontSize: 23,
-  color: '#FFD166',
-  lineHeight: 26,
-},
-emptyStar: {
-  color: '#D8D8D8',
-},
-reactionBar: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  alignSelf: 'flex-start',
-  marginLeft: 25,
-  marginTop: 20,
-  paddingVertical: 7,
-  paddingHorizontal: 10,
-  backgroundColor: '#E9E5FF',
-  borderRadius: 18,
-  gap: 10,
-},
-reactLabel: {
-  fontFamily: 'Inter',
-  fontSize: 16,
-  color: '#9267DC',
-},
-reactionEmoji: {
-  fontSize: 20,
-},
+  },
+  trackText: {
+    flexShrink: 1,
+  },
+  artistName: {
+    fontFamily: 'Inter',
+    fontSize: 16,
+    color: '#5D5D5D',
+    marginLeft: 25,
+    marginTop: 1,
+  },
+  starRating: {
+    flexDirection: 'row',
+    marginRight: 83,
+    marginTop: 10,
+  },
+  star: {
+    fontSize: 23,
+    color: '#FFD166',
+    lineHeight: 26,
+  },
+  emptyStar: {
+    color: '#D8D8D8',
+  },
+  reactionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginLeft: 25,
+    marginTop: 20,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    backgroundColor: '#E9E5FF',
+    borderRadius: 18,
+    gap: 10,
+  },
+  reactLabel: {
+    fontFamily: 'Inter',
+    fontSize: 16,
+    color: '#9267DC',
+  },
+  reactionEmoji: {
+    fontSize: 20,
+  },
 });
