@@ -31,7 +31,7 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
             styles.cameraButton,
             { opacity: pressed ? 0.5 : 1 },
           ]}
-          onPress={() => router.push('/')} // goes to index.tsx b/c that's our create a playlist page right now
+          onPress={() => router.push('/create-playlist')}
         >
           <Ionicons
             name="camera-outline"
@@ -76,16 +76,16 @@ export default function AppTabs() {
       />
 
       <Tabs.Screen
-        name="camera"
+        name="create-playlist"
         options={{
-          title: 'Camera',
+          title: 'Create Playlist',
         }}
       />
 
       <Tabs.Screen
-        name="explore"
+        name="friends"
         options={{
-          title: 'Explore',
+          title: 'Friends',
         }}
       />
     </Tabs>
