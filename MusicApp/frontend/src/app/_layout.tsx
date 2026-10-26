@@ -7,6 +7,7 @@ import { useColorScheme } from 'react-native';
 
 import AppTabs from '@/components/app-tabs';
 
+
 SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {

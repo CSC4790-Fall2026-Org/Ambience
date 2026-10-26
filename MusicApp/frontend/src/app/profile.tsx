@@ -1,11 +1,33 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  ActivityIndicator,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as AuthSession from 'expo-auth-session';
+import * as WebBrowser from 'expo-web-browser';
 
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
 
-//playlist fills as [bottom, top] -- figma uses angular gradients which React Native can't draw so these are vertical gradients
+// Completes the browser session return cleanly
+WebBrowser.maybeCompleteAuthSession();
+
+// REPLACE WITH YOUR SPOTIFY CLIENT ID
+const SPOTIFY_CLIENT_ID = '1c4fe76c8b8a47878276c01e2f535d10';
+
+const discovery = {
+  authorizationEndpoint: 'https://accounts.spotify.com/authorize',
+  tokenEndpoint: 'https://accounts.spotify.com/api/token',
+};
+
 const tileGradients = [
   ['#CAB2F3', '#A7D0FF'] as const,
   ['#D5A4F2', '#BEDCFF'] as const,
@@ -14,13 +36,6 @@ const tileGradients = [
 
 type Tile = { gradient: number; stars?: number };
 
-//hardcoded/filler data until backend connects
-const user = {
-  initials: 'YN',
-  colorIndex: 3,
-  name: 'You',
-  username: '@your_username',
-};
 const playlists: Tile[] = [
   { gradient: 0 },
   { gradient: 1 },
@@ -28,6 +43,7 @@ const playlists: Tile[] = [
   { gradient: 1 },
   { gradient: 0 },
 ];
+
 const ratings: Tile[] = [
   { gradient: 0, stars: 5 },
   { gradient: 1, stars: 3 },
@@ -36,7 +52,6 @@ const ratings: Tile[] = [
   { gradient: 0, stars: 5 },
 ];
 
-//horizontally scrolling row of covers (also made sure stars only show when a tile has a rating)
 function TileRow({ tiles }: { tiles: Tile[] }) {
   return (
     <ScrollView
@@ -69,8 +84,105 @@ function TileRow({ tiles }: { tiles: Tile[] }) {
   );
 }
 
-//a user's own profile -- opened from the profile button in the header
 export default function ProfileScreen() {
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [spotifyUser, setSpotifyUser] = useState<{
+    displayName: string;
+    username: string;
+    accessToken: string;
+  } | null>(null);
+
+  const redirectUri = 'https://auth.expo.io/@ewalsh23/MusicApp';
+
+  const [request, response, promptAsync] = AuthSession.useAuthRequest(
+    {
+      clientId: SPOTIFY_CLIENT_ID,
+      scopes: [
+        'user-read-private',
+        'user-read-email',
+        'playlist-modify-public',
+        'playlist-modify-private',
+      ],
+      responseType: AuthSession.ResponseType.Code,
+      usePKCE: true,
+      redirectUri,
+    },
+    discovery
+  );
+
+  // Catch the response after Spotify redirects back
+  useEffect(() => {
+    if (response?.type === 'success' && response.params.code && request?.codeVerifier) {
+      exchangeCodeForToken(response.params.code, request.codeVerifier);
+    }
+  }, [response, request]);
+
+  const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
+    setLoading(true);
+    try {
+      const tokenResult = await AuthSession.exchangeCodeAsync(
+        {
+          clientId: SPOTIFY_CLIENT_ID,
+          code,
+          redirectUri,
+          extraParams: {
+            code_verifier: codeVerifier,
+          },
+        },
+        discovery
+      );
+
+      if (tokenResult.accessToken) {
+        await fetchSpotifyProfile(tokenResult.accessToken);
+      }
+    } catch (err: any) {
+      console.error('Token exchange error:', err);
+      Alert.alert('Authentication Error', 'Failed to retrieve access token.');
+    } finally {
+      setLoading(false);
+    }
+  };
+      
+  const fetchSpotifyProfile = async (token: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch('https://api.spotify.com/v1/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+
+      setSpotifyUser({
+        displayName: data.display_name || 'Spotify User',
+        username: `@${data.id}`,
+        accessToken: token,
+      });
+
+      Alert.alert('Connected!', `Logged in as ${data.display_name}`);
+    } catch (err) {
+      console.error(err);
+      Alert.alert('Error', 'Failed to fetch Spotify profile details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConnectSpotify = async () => {
+    setMenuVisible(false);
+    if (!request) {
+      Alert.alert('Error', 'Authentication request is preparing. Try again in a second.');
+      return;
+    }
+    // Remove preferEphemeralSession: false, let WebBrowser default to system handler
+    await promptAsync();
+  };
+
+  const handleDisconnect = () => {
+    setMenuVisible(false);
+    setSpotifyUser(null);
+    Alert.alert('Disconnected', 'Spotify account unlinked.');
+  };
+
   return (
     <ScrollView
       style={styles.scrollView}
@@ -81,21 +193,28 @@ export default function ProfileScreen() {
     >
       <Header />
 
-      {/* Profile */}
+      {/* Profile Row */}
       <View style={styles.profileRow}>
-        <ProfilePic initials={user.initials} colorIndex={user.colorIndex} size={71} />
+        <ProfilePic
+          initials={spotifyUser ? spotifyUser.displayName.slice(0, 2).toUpperCase() : 'YN'}
+          colorIndex={spotifyUser ? 2 : 3}
+          size={71}
+        />
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
-            {user.name}
+            {spotifyUser ? spotifyUser.displayName : 'You'}
           </Text>
-          <Text style={styles.username}>{user.username}</Text>
+          <Text style={styles.username}>
+            {spotifyUser ? spotifyUser.username : '@your_username'}
+          </Text>
         </View>
 
-        {/* TODO: open a settings menu */}
+        {/* Triple Dot Menu Button */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Settings"
-          style={styles.menuButton}
+          style={({ pressed }) => [styles.menuButton, pressed && { opacity: 0.6 }]}
+          onPress={() => setMenuVisible(true)}
         >
           <Ionicons name="ellipsis-horizontal" size={20} color="#4491E9" />
         </Pressable>
@@ -110,6 +229,46 @@ export default function ProfileScreen() {
       <View style={styles.divider} />
       <Text style={styles.sectionTitle}>Recent Ratings</Text>
       <TileRow tiles={ratings} />
+
+      {/* Triple Dot Action Modal */}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setMenuVisible(false)}>
+          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+            <Text style={styles.modalTitle}>Settings</Text>
+
+            {spotifyUser ? (
+              <Pressable style={styles.disconnectButton} onPress={handleDisconnect}>
+                <Ionicons name="close-circle-outline" size={20} color="#FFFFFF" />
+                <Text style={styles.spotifyButtonText}>Disconnect Spotify</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={styles.spotifyButton}
+                onPress={handleConnectSpotify}
+                disabled={!request || loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="musical-notes" size={20} color="#FFFFFF" />
+                    <Text style={styles.spotifyButtonText}>Connect to Spotify</Text>
+                  </>
+                )}
+              </Pressable>
+            )}
+
+            <Pressable style={styles.cancelButton} onPress={() => setMenuVisible(false)}>
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
@@ -119,11 +278,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F8FF',
   },
   container: {
-    //124 to account for the 100px tab bar height
     paddingBottom: 124,
   },
-
-  //profile pic is 33px below the header + 46px from the left -- estimates from figma
   profileRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -148,7 +304,6 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     color: '#4491E9',
   },
-  //copied style from the add friend button on the friends page
   menuButton: {
     alignSelf: 'center',
     width: 36,
@@ -159,7 +314,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#C9E2FF',
   },
-
   divider: {
     height: 1,
     marginHorizontal: 13,
@@ -173,8 +327,6 @@ const styles = StyleSheet.create({
     lineHeight: 33,
     color: '#4491E9',
   },
-
-  //95px covers, 17px apart, starting 32px from the left -- all estimates from figma
   tileRowScroll: {
     flexGrow: 0,
     marginTop: 18,
@@ -192,7 +344,6 @@ const styles = StyleSheet.create({
     width: 95,
     height: 95,
     backgroundColor: '#FFFFFF',
-    boxShadow: '0 4px 10px rgba(0, 0, 0, 0.12)',
   },
   tileCover: {
     width: 95,
@@ -208,5 +359,64 @@ const styles = StyleSheet.create({
   stars: {
     flexDirection: 'row',
     marginTop: 4,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    paddingBottom: 40,
+    gap: 12,
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontFamily: 'IntelOneMono',
+    fontSize: 18,
+    color: '#4491E9',
+    marginBottom: 6,
+  },
+  spotifyButton: {
+    width: '100%',
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#1DB954',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  disconnectButton: {
+    width: '100%',
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#E53E3E',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  spotifyButtonText: {
+    color: '#FFFFFF',
+    fontFamily: 'Inter_400Regular',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  cancelButton: {
+    width: '100%',
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#F0F2FD',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelButtonText: {
+    color: '#666666',
+    fontFamily: 'Inter_400Regular',
+    fontSize: 14,
   },
 });

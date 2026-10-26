@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
+import { useRouter } from 'expo-router';
+import { Header } from '../components/header';
 
 import {
   ActivityIndicator,
@@ -61,6 +63,7 @@ function CameraIcon() {
 }
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [vibe, setVibe] = useState<VibeResult | null>(null);
@@ -139,7 +142,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor="#E9E7FF" />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView
         style={styles.scrollView}
@@ -147,17 +150,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.header}>
-          <Text style={styles.logo}>Logo</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Profile"
-            style={styles.profileButton}
-            onPress={() => Alert.alert('Profile', 'Profile is coming soon.')}
-          >
-            <Text style={styles.profileIcon}>●</Text>
-          </Pressable>
-        </View>
+        <Header />
 
         <View style={styles.content}>
           <Text style={styles.title}>Create A Playlist</Text>
@@ -243,7 +236,7 @@ export default function HomeScreen() {
             )}
           </Pressable>
 
-          <Text style={styles.suggestedHeading}>Suggested vibes</Text>
+          <Text style={styles.suggestedHeading}>_Suggested vibes_</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -320,32 +313,6 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <View style={styles.bottomNav}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Home"
-          onPress={() => {}}
-          style={styles.navItem}
-        >
-          <Text style={styles.navIcon}>⌂</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Camera"
-          onPress={takePhoto}
-          style={styles.activeCamera}
-        >
-          <Text style={styles.activeCameraIcon}>▣</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Profile"
-          onPress={() => Alert.alert('Profile', 'Profile is coming soon.')}
-          style={styles.navItem}
-        >
-          <Text style={styles.navIcon}>♧</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
@@ -360,7 +327,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F8FF',
   },
   scrollContent: {
-    paddingBottom: 24,
+    paddingBottom: 130,
   },
   header: {
     height: 134,
@@ -497,13 +464,11 @@ const styles = StyleSheet.create({
   vibeInput: {
     flex: 1,
     paddingHorizontal: 10,
-    paddingTop: 75,
+    paddingTop: 16,
     paddingBottom: 12,
     color: '#5F55A9',
     fontSize: 16,
-    textAlignVertical: 'center',
-    transform: [{ translateY: -10 }],
-    includeFontPadding: false,
+    textAlignVertical: 'top',
   },
   generateButton: {
     minHeight: 39,

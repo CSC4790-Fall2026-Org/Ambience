@@ -36,7 +36,7 @@ export function Header({ onBack }: HeaderProps) {
 
       {/* Takes you to your own profile from every page */}
       <Pressable
-        onPress={() => router.navigate('/profile')}
+        onPress={() => router.push('/profile')}
         accessibilityRole="button"
         accessibilityLabel="Your profile"
         style={({ pressed }) => pressed && styles.pressed}

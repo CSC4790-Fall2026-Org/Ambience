@@ -1,8 +1,11 @@
 import { Text, View, ScrollView, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Header } from '@/components/header';
+import { useRouter } from 'expo-router';
 
 export default function HomeScreen() {
-    
+    const router = useRouter();
+
     const activity = [
     {
       initials: 'GJ',
@@ -36,9 +39,7 @@ export default function HomeScreen() {
   ];
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.tempLogo}>Logo</Text>
-      </View>
+      <Header />
       <Text style={styles.suggestedPromptsTitle}>Made For You</Text>
       {/* Made For You Text Prompts */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playlistSuggestionsRow}>
