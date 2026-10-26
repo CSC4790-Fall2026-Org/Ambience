@@ -71,6 +71,13 @@ export default function AppTabs() {
       <Tabs.Screen
         name="index"
         options={{
+          title: 'Log In',
+        }}
+      />
+
+      <Tabs.Screen
+        name="home"
+        options={{
           title: 'Home',
         }}
       />
@@ -86,6 +93,20 @@ export default function AppTabs() {
         name="friends"
         options={{
           title: 'Friends',
+        }}
+      />
+
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+        }}
+      />
+
+      <Tabs.Screen
+        name="friend-profile"
+        options={{
+          title: 'Friend Profile',
         }}
       />
     </Tabs>
