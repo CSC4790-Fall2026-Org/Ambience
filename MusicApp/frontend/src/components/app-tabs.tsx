@@ -3,8 +3,15 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
+//pages that need to show no nav bar (signed-out pages)
+const  HIDDEN = ['sign-up', 'index'];
+
 function CustomNavBar({ state, descriptors, navigation }: any) {
   const router = useRouter();
+
+  if (HIDDEN.includes(state.routes[state.index].name)) {
+    return null;
+  }
 
   return (
     <View style={styles.tabBarContainer}>
@@ -31,7 +38,7 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
             styles.cameraButton,
             { opacity: pressed ? 0.5 : 1 },
           ]}
-          onPress={() => router.push('/')} // goes to index.tsx b/c that's our create a playlist page right now
+          onPress={() => router.push('/create-playlist')}
         >
           <Ionicons
             name="camera-outline"
@@ -71,7 +78,7 @@ export default function AppTabs() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Create Playlist',
+          title: 'Log In',
         }}
       />
 
@@ -79,6 +86,13 @@ export default function AppTabs() {
         name="home"
         options={{
           title: 'Home',
+        }}
+      />
+
+      <Tabs.Screen
+        name="create-playlist"
+        options={{
+          title: 'Create Playlist',
         }}
       />
 
@@ -93,6 +107,13 @@ export default function AppTabs() {
         name="profile"
         options={{
           title: 'Profile',
+        }}
+      />
+
+      <Tabs.Screen
+        name="friend-profile"
+        options={{
+          title: 'Friend Profile',
         }}
       />
     </Tabs>
