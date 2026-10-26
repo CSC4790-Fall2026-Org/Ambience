@@ -16,6 +16,7 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
+import { router } from 'expo-router';
 
 // Completes the browser session return cleanly
 WebBrowser.maybeCompleteAuthSession();
@@ -263,6 +264,31 @@ export default function ProfileScreen() {
               </Pressable>
             )}
 
+            <Pressable
+              style={styles.logOutButton}
+              onPress={() => {
+                Alert.alert(
+                  'Log Out',
+                  'Are you sure you want to log out?',
+                  [{
+                    text: 'Cancel',
+                    style: 'cancel',
+                  },
+                  {
+                    text: 'Log Out',
+                    style: 'destructive',
+                    onPress: () => {
+                      router.replace('/');
+                      setMenuVisible(false);
+                    },
+                  },
+                  ],
+                );
+              }}
+            >
+              <Text style={styles.logOutButtonText}>Log Out</Text>
+            </Pressable>
+
             <Pressable style={styles.cancelButton} onPress={() => setMenuVisible(false)}>
               <Text style={styles.cancelButtonText}>Cancel</Text>
             </Pressable>
@@ -405,6 +431,19 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     fontSize: 15,
     fontWeight: '600',
+  },
+  logOutButton: {
+    width: '100%',
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#c81919',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logOutButtonText: {
+    color: '#ffffff',
+    fontFamily: 'Inter_400Regular',
+    fontSize: 14,
   },
   cancelButton: {
     width: '100%',
