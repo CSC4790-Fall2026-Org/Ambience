@@ -83,6 +83,13 @@ export default function AppTabs() {
       />
 
       <Tabs.Screen
+        name="sign-up"
+        options={{
+          title: 'Sign Up',
+        }}
+      />
+
+      <Tabs.Screen
         name="home"
         options={{
           title: 'Home',
