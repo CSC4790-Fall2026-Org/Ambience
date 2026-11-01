@@ -62,9 +62,10 @@ export default function ConnectSpotify() {
   }, [response]);
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8 }}> 
       <Pressable onPress={() => promptAsync()} disabled={!request}>
         <Text>Connect Spotify</Text>
+        <Text selectable>{redirectUri}</Text>
       </Pressable>
 
       <Text>{status}</Text>
