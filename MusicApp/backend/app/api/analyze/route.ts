@@ -1,16 +1,20 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { json, preflight } from "@/lib/cors";
+import { getSpotifyUser } from "../../../lib/spotifyAuth";
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-});
+export const runtime = "nodejs";
+export const maxDuration = 60; // image analysis can be slow
+
+const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+const MAX_BYTES = 4 * 1024 * 1024; // Vercel rejects request bodies over ~4.5 MB
 
 const VIBE_PROMPT = `
 Analyze this image for the purpose of creating a music playlist.
 
 First, identify the overall vibe of the image.
 
-Then recommend 10-15 songs that would fit that vibe. Choose real songs by real artists that are appropriate for the setting, mood, atmosphere, energy, season, time of day, and visual aesthetic.
+Then recommend exactly 10 songs that would fit that vibe. Choose real songs by real artists that are appropriate for the setting, mood, atmosphere, energy, season, time of day, and visual aesthetic.
 
 Return ONLY valid JSON in this exact format:
 
@@ -22,89 +26,62 @@ Return ONLY valid JSON in this exact format:
   "timeOfDay": "time of day",
   "aesthetic": "visual aesthetic",
   "songs": [
-    {
-      "title": "Song title",
-      "artist": "Artist name"
-    },
-    {
-      "title": "Song title",
-      "artist": "Artist name"
-    }
+    { "title": "Song title", "artist": "Artist name" }
   ]
 }
-
-Include exactly 10 songs.
 `;
 
+export async function OPTIONS() {
+  return preflight();
+}
+
 export async function POST(request: NextRequest) {
+  // Only signed-in (Spotify-connected) users can spend Gemini quota
+  const user = await getSpotifyUser(request);
+  if (!user) return json({ error: "Unauthorized" }, 401);
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return json({ error: "Server is missing GEMINI_API_KEY." }, 500);
+
   try {
     const formData = await request.formData();
     const image = formData.get("image");
 
     if (!image || !(image instanceof File)) {
-      return NextResponse.json(
-        { error: "No image was provided." },
-        { status: 400 }
-      );
+      return json({ error: "No image was provided." }, 400);
+    }
+    if (image.size > MAX_BYTES) {
+      return json({ error: "Image too large. Please use a smaller photo." }, 413);
     }
 
-    const imageBuffer = await image.arrayBuffer();
-    const base64Image = Buffer.from(imageBuffer).toString("base64");
-    const mimeType = image.type || "image/jpeg";
+    const base64Image = Buffer.from(await image.arrayBuffer()).toString("base64");
+    const ai = new GoogleGenAI({ apiKey });
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.8-flash",
+      model: MODEL,
       contents: [
-        {
-          inlineData: {
-            mimeType,
-            data: base64Image,
-          },
-        },
-        {
-          text: VIBE_PROMPT,
-        },
+        { inlineData: { mimeType: image.type || "image/jpeg", data: base64Image } },
+        { text: VIBE_PROMPT },
       ],
+      config: { responseMimeType: "application/json" },
     });
 
     const text = response.text;
+    if (!text) return json({ error: "Gemini returned no response." }, 502);
 
-    if (!text) {
-      return NextResponse.json(
-        { error: "Gemini returned no response." },
-        { status: 500 }
-      );
-    }
-
-    const cleanedText = text
+    const cleaned = text
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
       .replace(/\s*```$/i, "")
       .trim();
 
-    let vibeData;
-
     try {
-      vibeData = JSON.parse(cleanedText);
+      return json(JSON.parse(cleaned));
     } catch {
-      return NextResponse.json(
-        {
-          error: "Gemini returned invalid JSON.",
-          rawResponse: text,
-        },
-        { status: 500 }
-      );
+      return json({ error: "Gemini returned invalid JSON." }, 502);
     }
-
-    return NextResponse.json(vibeData);
   } catch (error) {
     console.error("Gemini analysis error:", error);
-
-    return NextResponse.json(
-      {
-        error: "Failed to analyze image.",
-      },
-      { status: 500 }
-    );
+    return json({ error: "Failed to analyze image." }, 500);
   }
 }
