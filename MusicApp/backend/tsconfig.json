@@ -29,6 +29,6 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts"
-  ],
+, "../frontend/src/lib/spotify.ts", "../frontend/src/lib/api.ts", "../frontend/src/app/create-playlist.ts"  ],
   "exclude": ["node_modules"]
 }

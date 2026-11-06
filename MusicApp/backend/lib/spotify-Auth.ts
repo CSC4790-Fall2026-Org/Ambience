@@ -1,4 +1,4 @@
-// Confirms the Bearer token is a real Spotify token and returns the profile.
+// confirms the Bearer token is a real Spotify token + returns the profile
 export async function getSpotifyUser(request: Request) {
   const header = request.headers.get("authorization");
   if (!header?.startsWith("Bearer ")) return null;

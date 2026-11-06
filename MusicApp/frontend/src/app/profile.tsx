@@ -13,14 +13,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-
+import { saveTokens } from '../lib/spotify';
+import * as SecureStore from 'expo-secure-store';
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
 import { router } from 'expo-router';
 
 import { useClerk } from '@clerk/expo';
 
-// Completes the browser session return cleanly
+import { useClerk } from '@clerk/expo';
+
+// completes the browser session return more cleanly
 WebBrowser.maybeCompleteAuthSession();
 
 const SPOTIFY_CLIENT_ID = '1c4fe76c8b8a47878276c01e2f535d10';
@@ -30,7 +33,7 @@ const discovery = {
   tokenEndpoint: 'https://accounts.spotify.com/api/token',
 };
 
-// Same URI every render. In Expo Go this becomes exp://<your-ip>:8081/--/spotify-auth
+// same URI every render (exp://<our-ip>:8081/--/spotify-auth)
 const redirectUri = AuthSession.makeRedirectUri({
   scheme: 'musicapp',
   path: 'spotify-auth',
@@ -118,38 +121,52 @@ export default function ProfileScreen() {
     discovery
   );
 
-  // Catch the response after Spotify redirects back
+  // catch the response after Spotify redirects back
   useEffect(() => {
     if (response?.type === 'success' && response.params.code && request?.codeVerifier) {
       exchangeCodeForToken(response.params.code, request.codeVerifier);
     }
   }, [response, request]);
 
-  const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
-    setLoading(true);
-    try {
-      const tokenResult = await AuthSession.exchangeCodeAsync(
-        {
-          clientId: SPOTIFY_CLIENT_ID,
-          code,
-          redirectUri,
-          extraParams: {
-            code_verifier: codeVerifier,
-          },
-        },
-        discovery
-      );
+  
+const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
+  setLoading(true);
 
-      if (tokenResult.accessToken) {
-        await fetchSpotifyProfile(tokenResult.accessToken);
-      }
-    } catch (err: any) {
-      console.error('Token exchange error:', err);
-      Alert.alert('Authentication Error', 'Failed to retrieve access token.');
-    } finally {
-      setLoading(false);
+  try {
+    const tokenResult = await AuthSession.exchangeCodeAsync(
+      {
+        clientId: SPOTIFY_CLIENT_ID,
+        code,
+        redirectUri,
+        extraParams: {
+          code_verifier: codeVerifier,
+        },
+      },
+      discovery
+    );
+
+    if (!tokenResult.accessToken) {
+      throw new Error('Spotify did not return an access token.');
     }
-  };
+
+    // save tokens so spotify.ts can access them
+    await saveTokens(tokenResult);
+
+    // continue existing profile flow
+    await fetchSpotifyProfile(tokenResult.accessToken);
+
+  } catch (err: any) {
+    console.error('Spotify token exchange error:', err);
+
+    Alert.alert(
+      'Authentication Error',
+      err.message || 'Failed to connect Spotify.'
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
       
   const fetchSpotifyProfile = async (token: string) => {
     setLoading(true);
@@ -180,13 +197,18 @@ export default function ProfileScreen() {
       Alert.alert('Error', 'Authentication request is preparing. Try again in a second.');
       return;
     }
-    // Remove preferEphemeralSession: false, let WebBrowser default to system handler
+    // let WebBrowser default to system handler
     await promptAsync();
   };
 
-  const handleDisconnect = () => {
+  const handleDisconnect = async () => {
     setMenuVisible(false);
     setSpotifyUser(null);
+  
+    await SecureStore.deleteItemAsync('spotify_access');
+    await SecureStore.deleteItemAsync('spotify_refresh');
+    await SecureStore.deleteItemAsync('spotify_expires_at');
+  
     Alert.alert('Disconnected', 'Spotify account unlinked.');
   };
 

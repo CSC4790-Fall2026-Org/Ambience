@@ -29,41 +29,92 @@ export default function ConnectSpotify() {
       ],
       usePKCE: true,
       redirectUri,
+      extraParams: {
+        show_dialog: 'true',
+      },
     },
     discovery
   );
 
   useEffect(() => {
-    if (!response) return;
-
-    if (response.type === 'error') {
-      setStatus(`Error: ${response.error?.message ?? JSON.stringify(response.params)}`);
+    console.log('SPOTIFY RESPONSE CHANGED:', response);
+  
+    if (!response) {
+      console.log('No Spotify response received yet.');
       return;
     }
-    if (response.type !== 'success' || !request?.codeVerifier) return;
-
+  
+    if (response.type === 'error') {
+      console.log('SPOTIFY AUTH ERROR:', response);
+      setStatus(`Error: ${response.error?.message ?? 'Authorization failed'}`);
+      return;
+    }
+  
+    if (response.type !== 'success') {
+      console.log('SPOTIFY AUTH NOT SUCCESSFUL:', response.type);
+      return;
+    }
+  
+    console.log('SPOTIFY AUTH SUCCESS:', response.params);
+  
+    if (!request?.codeVerifier) {
+      console.log('MISSING CODE VERIFIER');
+      setStatus('Error: Missing code verifier');
+      return;
+    }
+  
+    console.log('EXCHANGING SPOTIFY CODE...');
+  
     exchangeCodeAsync(
       {
         clientId: CLIENT_ID,
         code: response.params.code,
         redirectUri,
-        extraParams: { code_verifier: request.codeVerifier },
+        extraParams: {
+          code_verifier: request.codeVerifier,
+        },
       },
       discovery
     )
       .then(async (tokens) => {
+        console.log('SPOTIFY TOKEN EXCHANGE SUCCESS:', {
+          hasAccessToken: !!tokens.accessToken,
+          hasRefreshToken: !!tokens.refreshToken,
+          expiresIn: tokens.expiresIn,
+        });
+  
         await SecureStore.setItemAsync('spotify_access', tokens.accessToken);
+  
         if (tokens.refreshToken) {
           await SecureStore.setItemAsync('spotify_refresh', tokens.refreshToken);
         }
+  
+        await SecureStore.setItemAsync(
+          'spotify_expires_at',
+          String(Date.now() + (tokens.expiresIn ?? 3600) * 1000)
+        );
+  
         setStatus('Connected!');
       })
-      .catch((e) => setStatus(`Token error: ${e.message}`));
-  }, [response]);
+      .catch((error) => {
+        console.error('SPOTIFY TOKEN EXCHANGE FAILED:', error);
+        setStatus(`Token error: ${error.message}`);
+      });
+  }, [response, request]);
+
+  console.log('Exchanging Spotify authorization code...');
 
   return (
     <View style={{ gap: 8 }}> 
-      <Pressable onPress={() => promptAsync()} disabled={!request}>
+      <Pressable
+        onPress={async () => {
+          console.log('CONNECT SPOTIFY BUTTON PRESSED');
+          setStatus('Opening Spotify...');
+          const result = await promptAsync();
+          console.log('SPOTIFY PROMPT RESULT:', result);
+        }}
+        disabled={!request}
+      > 
         <Text>Connect Spotify</Text>
         <Text selectable>{redirectUri}</Text>
       </Pressable>
@@ -80,3 +131,5 @@ export default function ConnectSpotify() {
     </View>
   );
 }
+
+console.log('CONNECT SPOTIFY COMPONENT MOUNTED');
