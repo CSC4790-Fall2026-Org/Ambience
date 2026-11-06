@@ -18,6 +18,8 @@ import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
 import { router } from 'expo-router';
 
+import { useClerk } from '@clerk/expo';
+
 // Completes the browser session return cleanly
 WebBrowser.maybeCompleteAuthSession();
 
@@ -91,6 +93,7 @@ function TileRow({ tiles }: { tiles: Tile[] }) {
 }
 
 export default function ProfileScreen() {
+  const { signOut } = useClerk();
   const [menuVisible, setMenuVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [spotifyUser, setSpotifyUser] = useState<{
@@ -280,9 +283,10 @@ export default function ProfileScreen() {
                   {
                     text: 'Log Out',
                     style: 'destructive',
-                    onPress: () => {
-                      router.replace('/');
+                    onPress: async () => {
                       setMenuVisible(false);
+                      await signOut();
+                      router.replace('/');
                     },
                   },
                   ],

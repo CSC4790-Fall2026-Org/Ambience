@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useSignUp } from '@clerk/expo';
 
 //note: one labeled input box (style from figma, label + placeholder read the same)
 function Field({
@@ -34,24 +34,121 @@ function Field({
   );
 }
 
-export default function SignUpScreen() {
+export default function SignUp() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // TODO: connect Clerk
-  const handleRegister = () => {};
+  const { signUp, errors, fetchStatus } = useSignUp();
+  const [verificationCode, setVerificationCode] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  const handleRegister = async () => {
+    if (password !== confirmPassword) {
+      console.log('Passwords do not match');
+      return;
+    }
+
+    const { error } = await signUp.password({
+      emailAddress: email,
+      password,
+      firstName,
+      lastName,
+    });
+
+    if (error) {
+      console.log('Sign-up failed:', JSON.stringify(error, null, 2));
+      return;
+    }
+
+    const { error: sendError } =
+      await signUp.verifications.sendEmailCode();
+
+    if (sendError) {
+      console.log('Verification email failed:', JSON.stringify(sendError, null, 2));
+      return;
+    }
+
+    setIsVerifying(true);
+  };
+
+  const handleVerify = async () => {
+    const { error } = await signUp.verifications.verifyEmailCode({
+      code: verificationCode,
+    });
+
+    console.log('Sign-up status:', signUp.status);
+    console.log('Missing fields:', signUp.missingFields);
+    console.log('Unverified fields:', signUp.unverifiedFields);
+
+    if (error) {
+      console.log('Verification failed:', JSON.stringify(error, null, 2));
+      return;
+    }
+
+    const { error: finalizeError } = await signUp.finalize();
+
+    if (finalizeError) {
+      console.log('Sign-up finalization failed:', JSON.stringify(finalizeError, null, 2));
+      return;
+    }
+
+    router.replace('/home');
+  };
+
+  if (isVerifying) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>Verify Email</Text>
+
+        <View style={styles.form}>
+          <Text style={styles.verificationMessage}>
+            Enter the 6-digit code we sent to your email.
+          </Text>
+
+          <View style={styles.verificationCodeContainer}>
+            <View style={styles.codeBoxes}>
+              {Array.from({ length: 6 }, (_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.codeBox,
+                    verificationCode.length === index && styles.activeCodeBox,
+                  ]}
+                >
+                  <Text style={styles.codeDigit}>
+                    {verificationCode[index] || ''}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <TextInput
+              style={styles.hiddenCodeInput}
+              value={verificationCode}
+              onChangeText={(value) =>
+                setVerificationCode(value.replace(/\D/g, '').slice(0, 6))
+              }
+              keyboardType="number-pad"
+              maxLength={6}
+              autoFocus
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+            />
+          </View>
+
+          <Pressable style={styles.button} onPress={handleVerify}>
+            <Text style={styles.buttonText}>Verify</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
-    <ScrollView
-      style={styles.scrollView}
-      contentContainerStyle={styles.container}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      showsVerticalScrollIndicator={false}
-    >
+    <View style={styles.container}>
       <Text style={styles.title}>Sign Up</Text>
 
       <View style={styles.form}>
@@ -106,26 +203,21 @@ export default function SignUpScreen() {
             <Text style={styles.buttonText}>Register</Text>
           </Pressable>
 
-          {/* TODO: point at the log-in page (index.tsx is currently a placeholder) */}
           <Pressable onPress={() => router.navigate('/')} hitSlop={10} style={styles.loginLink}>
             <Text style={styles.loginLinkText}>Already have an account?</Text>
           </Pressable>
         </View>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    backgroundColor: '#F8F8FF',
-  },
-  //centers the title + form (also, scrolls if a small screen needs it)
   container: {
-    flexGrow: 1,
+    flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
-    paddingVertical: 56,
+    backgroundColor: '#F8F8FF',
   },
 
   title: {
@@ -164,31 +256,28 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 18,
     color: '#9267DC',
   },
   input: {
-    height: 40,
-    paddingHorizontal: 16,
-    paddingVertical: 0,
+    width: '100%',
+    height: 50,
+    paddingHorizontal: 15,
     fontFamily: 'Inter_400Regular',
     fontSize: 16,
-    color: '#1A1A1A',
+    color: '#6E43B5',
     backgroundColor: '#F0EDFF',
-    borderWidth: 1,
-    borderColor: '#9267DC',
-    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#9860FF',
+    borderRadius: 13,
   },
 
   button: {
-    height: 40,
+    height: 45,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#9267DC',
-    borderWidth: 1,
-    borderColor: '#9267DC',
-    borderRadius: 8,
+    backgroundColor: '#9463DC',
+    borderRadius: 12,
   },
   pressed: {
     opacity: 0.6,
@@ -204,9 +293,54 @@ const styles = StyleSheet.create({
   },
   loginLinkText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: 14,
     textDecorationLine: 'underline',
     color: '#9267DC',
+  },
+  verificationMessage: {
+  fontFamily: 'Inter_400Regular',
+  fontSize: 14,
+  color: '#9267DC',
+  textAlign: 'center',
+},
+
+  verificationCodeContainer: {
+    position: 'relative',
+    width: '100%',
+  },
+
+  codeBoxes: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+
+  codeBox: {
+    flex: 1,
+    height: 52,
+    borderWidth: 1.5,
+    borderColor: '#9860FF',
+    borderRadius: 10,
+    backgroundColor: '#F0EDFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  activeCodeBox: {
+    borderColor: '#9267DC',
+    borderWidth: 2,
+  },
+
+  codeDigit: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 22,
+    color: '#6E43B5',
+  },
+
+  hiddenCodeInput: {
+    position: 'absolute',
+    width: '100%',
+    height: 52,
+    opacity: 0.01,
   },
 });
