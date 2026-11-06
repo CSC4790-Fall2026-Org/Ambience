@@ -6,6 +6,8 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+//added fallback model for when 3.8 is experiencing high volume of requests
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 const VIBE_PROMPT = `
 Analyze this image for the purpose of creating a music playlist.
@@ -50,45 +52,56 @@ function isTemporaryError(error: any) {
   );
 }
 
+
 async function generateWithRetry(
   ai: GoogleGenAI,
   model: string,
   contents: any
 ) {
-  const maxAttempts = 3;
+  const models = [
+    { name: model, attempts: 1 },
+    { name: FALLBACK_MODEL, attempts: 2 },
+  ];
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      console.log(
-        `Gemini attempt ${attempt}/${maxAttempts} using ${model}`
-      );
+  let lastError: any;
 
-      return await ai.models.generateContent({
-        model,
-        contents,
-      });
+  for (const current of models) {
+    for (let attempt = 1; attempt <= current.attempts; attempt++) {
+      try {
+        console.log(
+          `Trying Gemini model: ${current.name} (attempt ${attempt})`
+        );
 
-    } catch (error: any) {
-      console.error(`Gemini attempt ${attempt} failed:`, error);
+        return await ai.models.generateContent({
+          model: current.name,
+          contents,
+        });
 
-      if (!isTemporaryError(error) || attempt === maxAttempts) {
-        throw error;
+      } catch (error: any) {
+        lastError = error;
+
+        console.error(
+          `Gemini ${current.name} failed:`,
+          error
+        );
+
+        if (!isTemporaryError(error)) {
+          throw error;
+        }
+
+        if (attempt < current.attempts) {
+          console.log("Retrying fallback model in 2 seconds...");
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
       }
-
-      // Exponential backoff with a little random variation.
-      const delay =
-        Math.pow(2, attempt) * 2000 +
-        Math.random() * 1000;
-
-      console.warn(
-        `Gemini temporarily unavailable. Retrying in ${Math.round(delay)}ms`
-      );
-
-      await new Promise(resolve => setTimeout(resolve, delay));
     }
+
+    console.warn(
+      `${current.name} unavailable. Moving to next model.`
+    );
   }
 
-  throw new Error("Gemini analysis failed after retries.");
+  throw lastError || new Error("All Gemini models failed.");
 }
 
 export async function POST(request: NextRequest) {
