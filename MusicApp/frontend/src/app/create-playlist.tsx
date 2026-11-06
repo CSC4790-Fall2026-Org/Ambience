@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { Header } from '../components/header';
+import { getApiUrl } from '@/lib/api';
+import { createPlaylistFromSongs } from '@/lib/spotify';
+import { File } from 'expo-file-system';
 
 import {
   ActivityIndicator,
@@ -17,6 +20,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Linking } from 'react-native';
 
 type Song = {
   title: string;
@@ -68,6 +72,8 @@ export default function HomeScreen() {
   const [description, setDescription] = useState('');
   const [vibe, setVibe] = useState<VibeResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [savedUrl, setSavedUrl] = useState<string | null>(null);
 
   const takePhoto = async () => {
     try {
@@ -98,45 +104,84 @@ export default function HomeScreen() {
     }
   };
 
-  const analyzePhoto = async () => {
-    if (!imageUri) {
-      Alert.alert(
-        'Add a photo',
-        'Take a photo first. Text-only playlist generation is not connected yet.',
-      );
-      return;
-    }
+  
+const analyzePhoto = async () => {
+  if (!imageUri) {
+    Alert.alert(
+      'Add a photo',
+      'Take a photo first. Text-only playlist generation is not connected yet.',
+    );
+    return;
+  }
 
-    setLoading(true);
-    setVibe(null);
+  setLoading(true);
+  setVibe(null);
+  setSavedUrl(null);
+
+  try {
+    const formData = new FormData();
+
+    formData.append('image', new File(imageUri) as any);
+
+    const response = await fetch(`${getApiUrl()}/api/analyze`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    let data: any;
 
     try {
-      const formData = new FormData();
-      const imageResponse = await fetch(imageUri);
-      const imageBlob = await imageResponse.blob();
+      data = await response.json();
+    } catch {
+      throw new Error('The backend returned an invalid response.');
+    }
 
-      formData.append('image', imageBlob, 'vibe-photo.jpg');
-
-      const response = await fetch('http://10.4.54.141:3000/api/analyze', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to analyze image.');
-      }
-
-      setVibe(data);
-    } catch (error) {
-      console.error('Analysis error:', error);
-      Alert.alert(
-        'Analysis Failed',
-        'We could not analyze your photo. Make sure your Next.js backend is running and your phone can reach your computer.',
+    if (!response.ok) {
+      throw new Error(
+        data.retryable
+          ? 'Gemini is temporarily busy. Please try again in a moment.'
+          : data.error || 'Failed to analyze image.'
       );
+    }
+
+    if (!data.songs || !Array.isArray(data.songs)) {
+      throw new Error('Gemini returned an invalid playlist.');
+    }
+
+    setVibe(data);
+
+  } catch (error: any) {
+    console.error('Gemini analysis error:', error);
+
+    Alert.alert(
+      'Analysis Failed',
+      error?.message || 'Could not connect to the backend.'
+    );
+
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+  const saveToSpotify = async () => {
+    if (!vibe) return;
+    setSaving(true);
+    try {
+      const result = await createPlaylistFromSongs(
+        vibe.vibe.slice(0, 60) || 'MusicVibe playlist',
+        `${vibe.mood} · ${vibe.aesthetic} · made with MusicVibe`,
+        vibe.songs,
+      );
+      setSavedUrl(result.url);
+      Alert.alert(
+        'Playlist created!',
+        `Added ${result.added} songs${result.missed ? ` (${result.missed} not found on Spotify)` : ''}.`,
+      );
+    } catch (error: any) {
+      Alert.alert('Could not save to Spotify', error.message);
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -307,6 +352,24 @@ export default function HomeScreen() {
                     </View>
                   </View>
                 ))}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={savedUrl ? () => Linking.openURL(savedUrl) : saveToSpotify}
+                  disabled={saving}
+                  style={({ pressed }) => [
+                    styles.spotifyButton,
+                    pressed && styles.pressed,
+                    saving && styles.disabledButton,
+                  ]}
+                >
+                  {saving ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.spotifyButtonText}>
+                      {savedUrl ? 'Open in Spotify' : 'Add to Spotify playlist'}
+                    </Text>
+                  )}
+                </Pressable>
               </View>
             </View>
           )}
@@ -693,5 +756,18 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
+  },
+  spotifyButton: {
+    height: 46,
+    marginTop: 18,
+    borderRadius: 12,
+    backgroundColor: '#1DB954',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  spotifyButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
 });

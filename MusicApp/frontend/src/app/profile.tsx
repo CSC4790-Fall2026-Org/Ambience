@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
+import { saveTokens } from '../lib/spotify';
 
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
