@@ -1,51 +1,74 @@
-import { Text, View, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text, View, TextInput, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
+import { useSignIn } from '@clerk/expo'
+import { useState } from 'react';
+
 export default function LogIn() {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const { signIn, errors, fetchStatus } = useSignIn();
+
+    const handleSignIn = async () => {
+      const { error } = await signIn.password({
+          emailAddress: email,
+          password: password,
+      });
+
+      if (error) {
+          console.log('Sign-in failed:', JSON.stringify(error, null, 2));
+          return;
+      }
+
+      if (signIn.status === 'complete') {
+          await signIn.finalize();
+          router.replace('/home');
+      }
+    };
+
     return (
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-        <Text style={styles.loginTitle}>Log in</Text>
-        <View style={styles.loginForm}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Email"
-                placeholderTextColor="#C9ADF5"
-                keyboardType="email-address"
-                autoCapitalize="none"
-            />
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-                style={styles.input}
-                placeholder="Password"
-                placeholderTextColor="#C9ADF5"
-                secureTextEntry
-            />
-            <Pressable
-                style={styles.signInButton}
-                onPress={() => {
-                    router.push('/home');
-                }}
-                >
-                <Text style={styles.signInText}>Sign In</Text>
-            </Pressable>
-            <Pressable
-                style={styles.signupButton}
-                onPress={() => router.push('/sign-up')}
-                >
-                <Text style={styles.signUpText}>Don't have an account yet?</Text>
-            </Pressable>
+        <View style={styles.container}>
+          <Text style={styles.loginTitle}>Log in</Text>
+          <View style={styles.loginForm}>
+              <Text style={styles.label}>Email</Text>
+              <TextInput
+                  style={styles.input}
+                  placeholder="Email"
+                  placeholderTextColor="#C9ADF5"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={email}
+                  onChangeText={setEmail}
+              />
+              <Text style={styles.label}>Password</Text>
+              <TextInput
+                  style={styles.input}
+                  placeholder="Password"
+                  placeholderTextColor="#C9ADF5"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+              />
+              <Pressable
+                  style={styles.signInButton}
+                  onPress={handleSignIn}
+                  >
+                  <Text style={styles.signInText}>Sign In</Text>
+              </Pressable>
+              <Pressable
+                  style={styles.signupButton}
+                  onPress={() => router.push('/sign-up')}
+                  >
+                  <Text style={styles.signUpText}>Don't have an account yet?</Text>
+              </Pressable>
+          </View>
         </View>
-        </ScrollView>
     )
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#F8F8FF',
-    paddingBottom: 40,
-  },
-  scrollView: {
+    flex: 1,
     backgroundColor: '#F8F8FF',
   },
   loginTitle: {
