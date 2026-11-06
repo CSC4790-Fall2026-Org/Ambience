@@ -123,6 +123,13 @@ export default function AppTabs() {
           title: 'Friend Profile',
         }}
       />
+
+      <Tabs.Screen
+        name="spotify-auth"
+        options={{
+          href: null,   // keeps it out of the tab navigation
+        }}
+      />
     </Tabs>
   );
 }

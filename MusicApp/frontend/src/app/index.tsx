@@ -1,5 +1,8 @@
 import { Text, View, TextInput, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
+import { makeRedirectUri } from 'expo-auth-session';
+
+const redirectUri = makeRedirectUri({ scheme: 'musicapp', path: 'spotify-auth' });
 
 import { useSignIn } from '@clerk/expo'
 import { useState } from 'react';
@@ -28,7 +31,13 @@ export default function LogIn() {
 
     return (
         <View style={styles.container}>
-          <Text style={styles.loginTitle}>Log in</Text>
+          <Text selectable style={{ position: 'absolute', top: 60, left: 10, right: 10, fontSize: 11, color: 'red' }}>
+          {redirectUri}
+        </Text>
+        <Text style={{ position: 'absolute', top: 80, left: 10, fontSize: 11, color: 'red' }}>
+          ID: {process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(0, 4)}…{process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(-4)}
+        </Text>
+        <Text style={styles.loginTitle}>Log in</Text>
           <View style={styles.loginForm}>
               <Text style={styles.label}>Email</Text>
               <TextInput

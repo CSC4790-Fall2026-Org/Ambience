@@ -23,13 +23,18 @@ import { useClerk } from '@clerk/expo';
 // Completes the browser session return cleanly
 WebBrowser.maybeCompleteAuthSession();
 
-// REPLACE WITH YOUR SPOTIFY CLIENT ID
 const SPOTIFY_CLIENT_ID = '1c4fe76c8b8a47878276c01e2f535d10';
 
 const discovery = {
   authorizationEndpoint: 'https://accounts.spotify.com/authorize',
   tokenEndpoint: 'https://accounts.spotify.com/api/token',
 };
+
+// Same URI every render. In Expo Go this becomes exp://<your-ip>:8081/--/spotify-auth
+const redirectUri = AuthSession.makeRedirectUri({
+  scheme: 'musicapp',
+  path: 'spotify-auth',
+});
 
 const tileGradients = [
   ['#CAB2F3', '#A7D0FF'] as const,
@@ -96,8 +101,6 @@ export default function ProfileScreen() {
     username: string;
     accessToken: string;
   } | null>(null);
-
-  const redirectUri = 'https://auth.expo.io/@ewalsh23/MusicApp';
 
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
