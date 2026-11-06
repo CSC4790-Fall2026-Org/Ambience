@@ -16,22 +16,42 @@ export async function saveTokens(t: AuthSession.TokenResponse) {
   await SecureStore.setItemAsync('spotify_expires_at', String(expiresAt));
 }
 
-// Returns a valid access token, refreshing it if it's about to expire. Null = not connected.
+// returns a valid access token, refreshing it if it's about to expire
+// null = not connected
 export async function getValidToken(): Promise<string | null> {
   const access = await SecureStore.getItemAsync('spotify_access');
   const refresh = await SecureStore.getItemAsync('spotify_refresh');
-  const expiresAt = Number(await SecureStore.getItemAsync('spotify_expires_at')) || 0;
+  const expiresAt = Number(
+    await SecureStore.getItemAsync('spotify_expires_at')
+  ) || 0;
 
-  if (access && Date.now() < expiresAt - 60_000) return access;
-  if (!refresh) return null;
+  if (access && expiresAt > Date.now() + 60_000) {
+    return access;
+  }
+
+  if (!refresh) {
+    console.error('Spotify: No refresh token available.');
+    return null;
+  }
 
   try {
-    const fresh = await AuthSession.refreshAsync({ clientId: CLIENT_ID, refreshToken: refresh }, discovery);
+    const fresh = await AuthSession.refreshAsync(
+      {
+        clientId: CLIENT_ID,
+        refreshToken: refresh,
+      },
+      discovery
+    );
+
     await saveTokens(fresh);
-    // Spotify may not return a new refresh token; keep the old one in that case
-    if (!fresh.refreshToken) await SecureStore.setItemAsync('spotify_refresh', refresh);
+
+    if (!fresh.refreshToken) {
+      await SecureStore.setItemAsync('spotify_refresh', refresh);
+    }
+
     return fresh.accessToken;
-  } catch {
+  } catch (error) {
+    console.error('Spotify refresh failed:', error);
     return null;
   }
 }
@@ -74,13 +94,12 @@ export async function createPlaylistFromSongs(name: string, description: string,
   );
   if (uris.length === 0) throw new Error('None of the songs could be found on Spotify.');
 
-  // Feb 2026 API: POST /me/playlists (the /users/{id}/playlists route was removed)
   const playlist = await spotify('/me/playlists', {
     method: 'POST',
     body: JSON.stringify({ name, description, public: false }),
   });
 
-  // Feb 2026 API: /items (renamed from /tracks)
+  // api now uses '/items' (renamed from /tracks)
   await spotify(`/playlists/${playlist.id}/items`, {
     method: 'POST',
     body: JSON.stringify({ uris }),
