@@ -70,7 +70,7 @@ export default function ConnectSpotify() {
 
       <Text>{status}</Text>
 
-      {/* Debug info. Delete once it works. */}
+      {/* Debug for uri address. */}
       <Text selectable style={{ fontSize: 11 }}>
         Sent URI: {request?.redirectUri}
       </Text>
