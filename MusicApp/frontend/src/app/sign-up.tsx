@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, type ComponentRef } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -41,13 +41,26 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const { signUp, errors, fetchStatus } = useSignUp();
+  const { signUp } = useSignUp();
   const [verificationCode, setVerificationCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  //had to reference the specific TextInput component type to avoid an error 
+  const codeInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const handleRegister = async () => {
+    setErrorMessage('');
+
+    // Check that passwords match
     if (password !== confirmPassword) {
-      console.log('Passwords do not match');
+      setErrorMessage('Passwords do not match.');
+      return;
+    }
+
+    // Check minimum password length
+    if (password.length < 8) {
+      setErrorMessage('Password must be at least 8 characters.');
       return;
     }
 
@@ -60,6 +73,33 @@ export default function SignUp() {
 
     if (error) {
       console.log('Sign-up failed:', JSON.stringify(error, null, 2));
+
+      const code =
+        'errors' in error && Array.isArray(error.errors)
+          ? error.errors[0]?.code
+          : undefined;
+
+      if (code === 'too_many_requests') {
+        setErrorMessage('Too many attempts. Please try again later.');
+      } else if (
+        [
+          'form_password_pwned',
+          'form_password_compromised',
+          'form_password_not_strong_enough',
+          'form_password_no_lowercase',
+          'form_password_no_uppercase',
+          'form_password_no_number',
+          'form_password_no_special_char',
+          'form_password_matches_identifier',
+        ].includes(code ?? '')
+      ) {
+        setErrorMessage('Please choose a stronger password.');
+      } else if (code === 'form_password_length_too_short') {
+        setErrorMessage('Password must be at least 8 characters.');
+      } else {
+        setErrorMessage('Something went wrong. Please try again.');
+      }
+
       return;
     }
 
@@ -67,7 +107,26 @@ export default function SignUp() {
       await signUp.verifications.sendEmailCode();
 
     if (sendError) {
-      console.log('Verification email failed:', JSON.stringify(sendError, null, 2));
+      console.log(
+        'Verification email failed:',
+        JSON.stringify(sendError, null, 2)
+      );
+
+      const code =
+        'errors' in sendError && Array.isArray(sendError.errors)
+          ? sendError.errors[0]?.code
+          : undefined;
+
+      if (
+        code === 'too_many_requests' ||
+        code === 'verification_code_rate_limit_exceeded' ||
+        code === 'verification_code_too_many_requests'
+      ) {
+        setErrorMessage('Too many attempts. Please try again later.');
+      } else {
+        setErrorMessage('Unable to send verification email. Please try again.');
+      }
+
       return;
     }
 
@@ -109,7 +168,10 @@ export default function SignUp() {
           </Text>
 
           <View style={styles.verificationCodeContainer}>
-            <View style={styles.codeBoxes}>
+            <Pressable
+              style={styles.codeBoxes}
+              onPress={() => codeInputRef.current?.focus()}
+            >
               {Array.from({ length: 6 }, (_, index) => (
                 <View
                   key={index}
@@ -123,9 +185,10 @@ export default function SignUp() {
                   </Text>
                 </View>
               ))}
-            </View>
+            </Pressable>
 
             <TextInput
+              ref={codeInputRef}
               style={styles.hiddenCodeInput}
               value={verificationCode}
               onChangeText={(value) =>
@@ -133,12 +196,10 @@ export default function SignUp() {
               }
               keyboardType="number-pad"
               maxLength={6}
-              autoFocus
               autoComplete="one-time-code"
               textContentType="oneTimeCode"
             />
           </View>
-
           <Pressable style={styles.button} onPress={handleVerify}>
             <Text style={styles.buttonText}>Verify</Text>
           </Pressable>
@@ -181,15 +242,24 @@ export default function SignUp() {
         <Field
           label="Password"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => {
+            setPassword(value);
+            setErrorMessage('');
+          }}
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
         />
+        {errorMessage ? (
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        ) : null}
         <Field
           label="Confirm Password"
           value={confirmPassword}
-          onChangeText={setConfirmPassword}
+          onChangeText={(value) => {
+            setConfirmPassword(value);
+            setErrorMessage('');
+          }}
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
@@ -342,5 +412,11 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 52,
     opacity: 0.01,
+  },
+  errorText: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    color: '#9267DC',
+    marginTop: -12,
   },
 });
