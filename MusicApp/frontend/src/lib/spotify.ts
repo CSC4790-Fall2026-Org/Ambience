@@ -1,6 +1,7 @@
 
 import * as AuthSession from 'expo-auth-session';
 import * as SecureStore from 'expo-secure-store';
+import { addSavedPlaylist } from './saved-playlists';
 
 const CLIENT_ID = '1c4fe76c8b8a47878276c01e2f535d10';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
@@ -76,38 +77,85 @@ async function spotify(path: string, init: RequestInit = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-async function findTrackUri(title: string, artist: string): Promise<string | null> {
+async function findTrack(
+  title: string,
+  artist: string
+): Promise<{ uri: string; imageUrl: string | null } | null> {
   const queries = [`track:${title} artist:${artist}`, `${title} ${artist}`];
   for (const q of queries) {
     const data = await spotify(`/search?q=${encodeURIComponent(q)}&type=track&limit=1`);
-    const uri = data?.tracks?.items?.[0]?.uri;
-    if (uri) return uri;
+    const t = data?.tracks?.items?.[0];
+    if (t?.uri) {
+      return {
+        uri: t.uri,
+        imageUrl: t.album?.images?.[1]?.url ?? t.album?.images?.[0]?.url ?? null,
+      };
+    }
   }
   return null;
 }
 
 export type Song = { title: string; artist: string };
 
+//get recently played songs
+export type RecentTrack = {
+  id: string;
+  title: string;
+  artist: string;
+  imageUrl: string | null;
+  url?: string;
+};
+
+export async function getRecentlyPlayed(limit = 20): Promise<RecentTrack[]> {
+  const data = await spotify(`/me/player/recently-played?limit=${limit}`);
+  if (!data?.items) return []; // a 204 (nothing played yet) comes back as null
+
+  const seen = new Set<string>();
+  const tracks: RecentTrack[] = [];
+
+  for (const item of data.items) {
+    const t = item.track;
+    if (!t || seen.has(t.id)) continue;
+    seen.add(t.id);
+    tracks.push({
+      id: t.id,
+      title: t.name,
+      artist: (t.artists ?? []).map((a: any) => a.name).join(', '),
+      imageUrl: t.album?.images?.[1]?.url ?? t.album?.images?.[0]?.url ?? null,
+      url: t.external_urls?.spotify,
+    });
+  }
+  return tracks;
+}
+
+export async function clearTokens() {
+  await SecureStore.deleteItemAsync('spotify_access');
+  await SecureStore.deleteItemAsync('spotify_refresh');
+  await SecureStore.deleteItemAsync('spotify_expires_at');
+}
+
 export async function createPlaylistFromSongs(name: string, description: string, songs: Song[]) {
-  const uris = (await Promise.all(songs.map((s) => findTrackUri(s.title, s.artist)))).filter(
-    (u): u is string => !!u
+  const found = (await Promise.all(songs.map((s) => findTrack(s.title, s.artist)))).filter(
+    (f): f is { uri: string; imageUrl: string | null } => !!f
   );
-  if (uris.length === 0) throw new Error('None of the songs could be found on Spotify.');
+  if (found.length === 0) throw new Error('None of the songs could be found on Spotify.');
+  const uris = found.map((f) => f.uri);
 
   const playlist = await spotify('/me/playlists', {
     method: 'POST',
     body: JSON.stringify({ name, description, public: false }),
   });
 
-  // api now uses '/items' (renamed from /tracks)
   await spotify(`/playlists/${playlist.id}/items`, {
     method: 'POST',
     body: JSON.stringify({ uris }),
   });
 
-  return {
-    url: playlist.external_urls?.spotify as string,
-    added: uris.length,
-    missed: songs.length - uris.length,
-  };
+  const url = playlist.external_urls?.spotify as string;
+  const imageUrl = found[0].imageUrl;
+
+  // Remember it so the Profile screen can list it
+  await addSavedPlaylist({ id: playlist.id, name, url, imageUrl, createdAt: Date.now() });
+
+  return { url, added: uris.length, missed: songs.length - uris.length };
 }

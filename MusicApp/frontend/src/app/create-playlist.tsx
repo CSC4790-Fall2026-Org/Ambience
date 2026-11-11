@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Header } from '../components/header';
 import { getApiUrl } from '@/lib/api';
 import { createPlaylistFromSongs } from '@/lib/spotify';
@@ -75,6 +75,16 @@ export default function HomeScreen() {
   const [saving, setSaving] = useState(false);
   const [savedUrl, setSavedUrl] = useState<string | null>(null);
 
+  const params = useLocalSearchParams<{ vibe?: string; t?: string }>();
+
+    useEffect(() => {
+      if (params.vibe) {
+        setDescription(params.vibe);
+        setVibe(null);
+        setSavedUrl(null);
+      }
+    }, [params.vibe, params.t]);
+
   const takePhoto = async () => {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -105,63 +115,42 @@ export default function HomeScreen() {
   };
 
   
-const analyzePhoto = async () => {
-  if (!imageUri) {
-    Alert.alert(
-      'Add a photo',
-      'Take a photo first. Text-only playlist generation is not connected yet.',
-    );
-    return;
-  }
-
-  setLoading(true);
-  setVibe(null);
-  setSavedUrl(null);
-
-  try {
-    const formData = new FormData();
-
-    formData.append('image', new File(imageUri) as any);
-
-    const response = await fetch(`${getApiUrl()}/api/analyze`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    let data: any;
-
+  const analyzePhoto = async () => {
+    const text = description.trim();
+  
+    if (!imageUri && !text) {
+      Alert.alert('Add a photo or describe the vibe', 'Take a photo or type a vibe first.');
+      return;
+    }
+  
+    setLoading(true);
+    setVibe(null);
+    setSavedUrl(null);
+  
     try {
-      data = await response.json();
-    } catch {
-      throw new Error('The backend returned an invalid response.');
-    }
-
-    if (!response.ok) {
-      throw new Error(
-        data.retryable
-          ? 'Gemini is temporarily busy. Please try again in a moment.'
-          : data.error || 'Failed to analyze image.'
+      const formData = new FormData();
+      if (imageUri) formData.append('image', new File(imageUri) as any);
+      if (text) formData.append('description', text);
+  
+      const response = await fetch(`${getApiUrl()}/api/analyze`, {
+        method: 'POST',
+        body: formData,
+      });
+  
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to generate playlist.');
+  
+      setVibe(data);
+    } catch (error: any) {
+      console.error('Analysis error:', error);
+      Alert.alert(
+        'Generation Failed',
+        `${error.message}\n\nMake sure the backend is running and your phone is on the same Wi-Fi as your computer.`,
       );
+    } finally {
+      setLoading(false);
     }
-
-    if (!data.songs || !Array.isArray(data.songs)) {
-      throw new Error('Gemini returned an invalid playlist.');
-    }
-
-    setVibe(data);
-
-  } catch (error: any) {
-    console.error('Gemini analysis error:', error);
-
-    Alert.alert(
-      'Analysis Failed',
-      error?.message || 'Could not connect to the backend.'
-    );
-
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
 
   const saveToSpotify = async () => {
@@ -169,8 +158,8 @@ const analyzePhoto = async () => {
     setSaving(true);
     try {
       const result = await createPlaylistFromSongs(
-        vibe.vibe.slice(0, 60) || 'MusicVibe playlist',
-        `${vibe.mood} · ${vibe.aesthetic} · made with MusicVibe`,
+        vibe.vibe.slice(0, 60) || 'Ambience playlist',
+        `${vibe.mood} · ${vibe.aesthetic} · made with Ambience`,
         vibe.songs,
       );
       setSavedUrl(result.url);
