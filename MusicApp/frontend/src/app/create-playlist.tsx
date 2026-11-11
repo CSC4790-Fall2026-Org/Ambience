@@ -270,7 +270,7 @@ export default function HomeScreen() {
             )}
           </Pressable>
 
-          <Text style={styles.suggestedHeading}>_Suggested vibes_</Text>
+          <Text style={styles.suggestedHeading}>Suggested vibes</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -415,16 +415,20 @@ const styles = StyleSheet.create({
     paddingTop: 17,
   },
   title: {
-    color: '#4491E9',
+    marginTop: 7,
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
+    fontWeight: 400,
     fontSize: 27,
     lineHeight: 36,
-    fontWeight: '400',
+    color: '#4491E9',
     letterSpacing: 1.1,
   },
   subtitle: {
     color: '#9267DC',
-    fontSize: 15,
+    fontSize:  15,
     marginTop: 3,
+    marginLeft: 3,
     marginBottom: 31,
   },
   photoCard: {
@@ -472,14 +476,18 @@ const styles = StyleSheet.create({
     marginLeft: 13,
   },
   photoTitle: {
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
     color: '#9267DC',
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '700',
+    marginBottom: 5,
   },
   photoSubtitle: {
     color: '#A789E4',
     fontSize: 14,
-    marginTop: 2,
+    marginLeft: 1,
+   
   },
   cardChevron: {
     color: '#9267DC',
@@ -541,13 +549,18 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   generateText: {
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
+    marginBottom: 3,
   },
   generateArrow: {
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
     color: '#FFFFFF',
-    fontSize: 22,
+    fontSize: 20,
     lineHeight: 25,
     fontWeight: '700',
   },
@@ -555,11 +568,12 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   suggestedHeading: {
+    fontFamily: 'Intel One Mono',
+    fontStyle: 'normal',
     color: '#4491E9',
     fontSize: 15,
     marginLeft: 8,
-    marginBottom: 13,
-    textDecorationLine: 'underline',
+    marginBottom: 17,
     letterSpacing: 0.4,
   },
   suggestedList: {
