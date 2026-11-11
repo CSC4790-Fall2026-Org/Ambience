@@ -10,6 +10,7 @@
     "@expo/ui": "~58.0.24",
     "@expo/vector-icons": "15.0.2",
     "@google/genai": "^2.31.0",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.0.20",
     "expo-asset": "~58.0.18",
     "expo-auth-session": "~58.0.15",
