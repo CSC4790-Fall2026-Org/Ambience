@@ -22,7 +22,6 @@ import {
   clearTokens,
   type RecentTrack,
 } from '../lib/spotify';
-import * as SecureStore from 'expo-secure-store';
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
 import { router, useFocusEffect } from 'expo-router';
@@ -183,6 +182,7 @@ export default function ProfileScreen() {
     displayName: string;
     username: string;
     accessToken: string;
+    avatarUrl: string | null;
   } | null>(null);
 
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
@@ -255,11 +255,13 @@ export default function ProfileScreen() {
         });
         if (!res.ok) throw new Error(`Spotify error ${res.status}`);
         const data = await res.json();
+        console.log('SPOTIFY /me:', JSON.stringify(data));
   
         setSpotifyUser({
           displayName: data.display_name || 'Spotify User',
           username: `@${data.id}`,
           accessToken: token,
+          avatarUrl: data.images?.[0]?.url ?? null,
         });
   
         if (!silent) Alert.alert('Connected!', `Logged in as ${data.display_name}`);
@@ -316,11 +318,15 @@ export default function ProfileScreen() {
 
       {/* Profile Row */}
       <View style={styles.profileRow}>
+      {spotifyUser?.avatarUrl ? (
+        <Image source={{ uri: spotifyUser.avatarUrl }} style={styles.avatar} />
+      ) : (
         <ProfilePic
           initials={spotifyUser ? spotifyUser.displayName.slice(0, 2).toUpperCase() : 'YN'}
           colorIndex={spotifyUser ? 2 : 3}
           size={71}
         />
+      )}
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
             {spotifyUser ? spotifyUser.displayName : 'You'}
@@ -465,6 +471,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 15,
     color: '#4491E9',
+  },
+  avatar: {
+    width: 71,
+    height: 71,
+    borderRadius: 36,
+    backgroundColor: '#C9E2FF',
   },
   menuButton: {
     alignSelf: 'center',
