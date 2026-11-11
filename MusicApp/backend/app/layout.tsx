@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MusicVibe API",
-  description: "Backend for the MusicVibe app",
+  title: "Ambience API",
+  description: "Backend for the Ambience app",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

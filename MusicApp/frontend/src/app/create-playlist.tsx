@@ -158,8 +158,8 @@ export default function HomeScreen() {
     setSaving(true);
     try {
       const result = await createPlaylistFromSongs(
-        vibe.vibe.slice(0, 60) || 'MusicVibe playlist',
-        `${vibe.mood} · ${vibe.aesthetic} · made with MusicVibe`,
+        vibe.vibe.slice(0, 60) || 'Ambience playlist',
+        `${vibe.mood} · ${vibe.aesthetic} · made with Ambience`,
         vibe.songs,
       );
       setSavedUrl(result.url);
