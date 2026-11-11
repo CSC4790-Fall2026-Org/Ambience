@@ -1,27 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Image,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import { saveTokens } from '../lib/spotify';
+import {
+  saveTokens,
+  getValidToken,
+  getRecentlyPlayed,
+  clearTokens,
+  type RecentTrack,
+} from '../lib/spotify';
 import * as SecureStore from 'expo-secure-store';
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
-import { router } from 'expo-router';
-
+import { router, useFocusEffect } from 'expo-router';
 import { useClerk } from '@clerk/expo';
-
-import { useClerk } from '@clerk/expo';
+import { getSavedPlaylists, type SavedPlaylist } from '../lib/saved-playlists';
 
 // completes the browser session return more cleanly
 WebBrowser.maybeCompleteAuthSession();
@@ -95,10 +101,84 @@ function TileRow({ tiles }: { tiles: Tile[] }) {
   );
 }
 
+function RecentRow({ tracks }: { tracks: RecentTrack[] }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tileRowScroll}
+      contentContainerStyle={styles.tileRow}
+    >
+      {tracks.map((t) => (
+        <Pressable
+        key={t.id}
+        style={styles.recentTile}
+        onPress={() => t.url && Linking.openURL(t.url)}
+      >
+          <View style={styles.tileShadow}>
+            {t.imageUrl ? (
+              <Image source={{ uri: t.imageUrl }} style={styles.tileCover} />
+            ) : (
+              <LinearGradient
+                colors={tileGradients[0]}
+                start={{ x: 0.5, y: 1 }}
+                end={{ x: 0.5, y: 0 }}
+                style={styles.tileCover}
+              />
+            )}
+          </View>
+          <Text style={[styles.tileTitle, styles.tileText]} numberOfLines={1}>{t.title}</Text>
+          <Text style={styles.recentArtist} numberOfLines={1}>{t.artist}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+function PlaylistRow({ items }: { items: SavedPlaylist[] }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tileRowScroll}
+      contentContainerStyle={styles.tileRow}
+    >
+      {items.map((p, i) => (
+        <Pressable key={p.id} style={styles.tile} onPress={() => Linking.openURL(p.url)}>
+          <View style={styles.tileShadow}>
+            {p.imageUrl ? (
+              <Image source={{ uri: p.imageUrl }} style={styles.tileCover} />
+            ) : (
+              <LinearGradient
+                colors={tileGradients[i % tileGradients.length]}
+                start={{ x: 0.5, y: 1 }}
+                end={{ x: 0.5, y: 0 }}
+                style={styles.tileCover}
+              />
+            )}
+          </View>
+          <Text style={[styles.tileTitle, styles.tileText]} numberOfLines={1}>
+            {p.name}
+          </Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 export default function ProfileScreen() {
   const { signOut } = useClerk();
   const [menuVisible, setMenuVisible] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [recent, setRecent] = useState<RecentTrack[]>([]);
+  const [recentError, setRecentError] = useState<string | null>(null);
+  const [savedPlaylists, setSavedPlaylists] = useState<SavedPlaylist[]>([]);
+  // Refresh every time the Profile tab comes into view (e.g. after making a playlist)
+  useFocusEffect(
+    useCallback(() => {
+      getSavedPlaylists().then(setSavedPlaylists);
+    }, [])
+  );
   const [spotifyUser, setSpotifyUser] = useState<{
     displayName: string;
     username: string;
@@ -113,6 +193,7 @@ export default function ProfileScreen() {
         'user-read-email',
         'playlist-modify-public',
         'playlist-modify-private',
+        'user-read-recently-played',
       ],
       responseType: AuthSession.ResponseType.Code,
       usePKCE: true,
@@ -121,73 +202,86 @@ export default function ProfileScreen() {
     discovery
   );
 
-  // catch the response after Spotify redirects back
-  useEffect(() => {
-    if (response?.type === 'success' && response.params.code && request?.codeVerifier) {
-      exchangeCodeForToken(response.params.code, request.codeVerifier);
-    }
-  }, [response, request]);
-
+    // Restore the connection when the screen opens
+    useEffect(() => {
+      (async () => {
+        const token = await getValidToken();
+        if (!token) return;
+        await fetchSpotifyProfile(token, true);
+        await loadRecent();
+      })();
+    }, []);
   
-const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
-  setLoading(true);
+    // Catch the response after Spotify redirects back
+    useEffect(() => {
+      if (response?.type === 'success' && response.params.code && request?.codeVerifier) {
+        exchangeCodeForToken(response.params.code, request.codeVerifier);
+      }
+    }, [response, request]);
+  
+    const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
+      setLoading(true);
+      try {
+        const tokenResult = await AuthSession.exchangeCodeAsync(
+          {
+            clientId: SPOTIFY_CLIENT_ID,
+            code,
+            redirectUri,
+            extraParams: { code_verifier: codeVerifier },
+          },
+          discovery
+        );
+  
+        if (!tokenResult.accessToken) {
+          throw new Error('Spotify did not return an access token.');
+        }
+  
+        await saveTokens(tokenResult);
+        await fetchSpotifyProfile(tokenResult.accessToken);
+        await loadRecent();
+      } catch (err: any) {
+        console.error('Spotify token exchange error:', err);
+        Alert.alert('Authentication Error', err.message || 'Failed to connect Spotify.');
+      } finally {
+        setLoading(false);
+      }
+    };
+  
+    const fetchSpotifyProfile = async (token: string, silent = false) => {
+      setLoading(true);
+      try {
+        const res = await fetch('https://api.spotify.com/v1/me', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error(`Spotify error ${res.status}`);
+        const data = await res.json();
+  
+        setSpotifyUser({
+          displayName: data.display_name || 'Spotify User',
+          username: `@${data.id}`,
+          accessToken: token,
+        });
+  
+        if (!silent) Alert.alert('Connected!', `Logged in as ${data.display_name}`);
+      } catch (err) {
+        console.error(err);
+        if (!silent) Alert.alert('Error', 'Failed to fetch Spotify profile details.');
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  try {
-    const tokenResult = await AuthSession.exchangeCodeAsync(
-      {
-        clientId: SPOTIFY_CLIENT_ID,
-        code,
-        redirectUri,
-        extraParams: {
-          code_verifier: codeVerifier,
-        },
-      },
-      discovery
-    );
-
-    if (!tokenResult.accessToken) {
-      throw new Error('Spotify did not return an access token.');
-    }
-
-    // save tokens so spotify.ts can access them
-    await saveTokens(tokenResult);
-
-    // continue existing profile flow
-    await fetchSpotifyProfile(tokenResult.accessToken);
-
-  } catch (err: any) {
-    console.error('Spotify token exchange error:', err);
-
-    Alert.alert(
-      'Authentication Error',
-      err.message || 'Failed to connect Spotify.'
-    );
-  } finally {
-    setLoading(false);
-  }
-};
-
-      
-  const fetchSpotifyProfile = async (token: string) => {
-    setLoading(true);
+  //load recent tracks 
+  const loadRecent = async () => {
     try {
-      const res = await fetch('https://api.spotify.com/v1/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-
-      setSpotifyUser({
-        displayName: data.display_name || 'Spotify User',
-        username: `@${data.id}`,
-        accessToken: token,
-      });
-
-      Alert.alert('Connected!', `Logged in as ${data.display_name}`);
-    } catch (err) {
-      console.error(err);
-      Alert.alert('Error', 'Failed to fetch Spotify profile details.');
-    } finally {
-      setLoading(false);
+      setRecent(await getRecentlyPlayed(20));
+      setRecentError(null);
+    } catch (e: any) {
+      setRecentError(
+        e.message?.toLowerCase().includes('scope')
+          ? 'Reconnect Spotify from the ⋯ menu to allow recently played.'
+          : e.message
+      );
     }
   };
 
@@ -203,14 +297,12 @@ const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
 
   const handleDisconnect = async () => {
     setMenuVisible(false);
+    await clearTokens();
     setSpotifyUser(null);
-  
-    await SecureStore.deleteItemAsync('spotify_access');
-    await SecureStore.deleteItemAsync('spotify_refresh');
-    await SecureStore.deleteItemAsync('spotify_expires_at');
-  
+    setRecent([]);
     Alert.alert('Disconnected', 'Spotify account unlinked.');
   };
+
 
   return (
     <ScrollView
@@ -252,7 +344,22 @@ const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
       {/* Playlists */}
       <View style={styles.divider} />
       <Text style={styles.sectionTitle}>Playlists</Text>
-      <TileRow tiles={playlists} />
+      {savedPlaylists.length === 0 ? (
+        <Text style={styles.recentNote}>Playlists you make with MusicVibe will show up here.</Text>
+      ) : (
+        <PlaylistRow items={savedPlaylists} />
+      )}
+      <View style={styles.divider} />
+      <Text style={styles.sectionTitle}>Recently Played</Text>
+      {!spotifyUser ? (
+        <Text style={styles.recentNote}>Connect Spotify from the ⋯ menu to see what you've been playing.</Text>
+      ) : recentError ? (
+        <Text style={styles.recentNote}>{recentError}</Text>
+      ) : recent.length === 0 ? (
+        <Text style={styles.recentNote}>Nothing played recently.</Text>
+      ) : (
+        <RecentRow tracks={recent} />
+      )}
 
       {/* Recent Ratings */}
       <View style={styles.divider} />
@@ -395,6 +502,11 @@ const styles = StyleSheet.create({
     height: 137,
     alignItems: 'center',
   },
+  recentTile: {
+    width: 95,
+    height: 160,
+    alignItems: 'center',
+  },
   tileShadow: {
     width: 95,
     height: 95,
@@ -411,6 +523,24 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     color: '#1A1A1A',
   },
+  tileText: { width: 95, textAlign: 'center' },
+    recentArtist: {
+      width: 95,
+      textAlign: 'center',
+      marginTop: 2,
+      fontFamily: 'Inter_400Regular',
+      fontSize: 11,
+      lineHeight: 14,
+      color: '#4491E9',
+    },
+    recentNote: {
+      marginLeft: 32,
+      marginTop: 12,
+      marginBottom: 8,
+      fontFamily: 'Inter_400Regular',
+      fontSize: 13,
+      color: '#4491E9',
+    },
   stars: {
     flexDirection: 'row',
     marginTop: 4,
