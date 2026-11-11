@@ -21,8 +21,6 @@ import { router } from 'expo-router';
 
 import { useClerk } from '@clerk/expo';
 
-import { useClerk } from '@clerk/expo';
-
 // completes the browser session return more cleanly
 WebBrowser.maybeCompleteAuthSession();
 

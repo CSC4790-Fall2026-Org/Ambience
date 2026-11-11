@@ -10,18 +10,37 @@ import { useState } from 'react';
 export default function LogIn() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const { signIn, errors, fetchStatus } = useSignIn();
+    const { signIn } = useSignIn();
+    const [errorMessage, setErrorMessage] = useState('');
 
     const handleSignIn = async () => {
+      setErrorMessage('');
+
       const { error } = await signIn.password({
           emailAddress: email,
           password: password,
       });
 
       if (error) {
-          console.log('Sign-in failed:', JSON.stringify(error, null, 2));
-          return;
-      }
+        console.log('Sign-in failed:', JSON.stringify(error, null, 2));
+
+        const code =
+          'errors' in error && Array.isArray(error.errors)
+          ? error.errors[0]?.code
+          : undefined;
+
+        if (code === 'too_many_requests') {
+          setErrorMessage('Too many attempts. Please try again later.');
+        } else if (code === 'form_identifier_not_found') {
+          setErrorMessage('Invalid email. Create an account.');
+        } else if (code === 'form_password_incorrect') {
+          setErrorMessage('Incorrect password.');
+        } else {
+          setErrorMessage('Something went wrong. Please try again.');
+        }
+
+        return;
+      } //end if (error)
 
       if (signIn.status === 'complete') {
           await signIn.finalize();
@@ -47,7 +66,10 @@ export default function LogIn() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={(value) => {
+                    setEmail(value);
+                    setErrorMessage('');
+                  }}
               />
               <Text style={styles.label}>Password</Text>
               <TextInput
@@ -56,8 +78,14 @@ export default function LogIn() {
                   placeholderTextColor="#C9ADF5"
                   secureTextEntry
                   value={password}
-                  onChangeText={setPassword}
+                  onChangeText={(value) => {
+                    setPassword(value);
+                    setErrorMessage('');
+                  }}
               />
+              {errorMessage ? (
+                <Text style={styles.errorText}>{errorMessage}</Text>
+              ) : null}
               <Pressable
                   style={styles.signInButton}
                   onPress={handleSignIn}
@@ -168,5 +196,11 @@ const styles = StyleSheet.create({
     color: "#9267DC",
     textAlign: "center",
     textDecorationLine: "underline",
+  },
+  errorText: {
+    fontFamily: 'Inter',
+    fontSize: 12,
+    color: '#9267DC',
+    marginTop: -12,
   },
 });
