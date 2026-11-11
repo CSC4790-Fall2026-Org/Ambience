@@ -1,4 +1,4 @@
-import { Text, View, ScrollView, StyleSheet } from 'react-native';
+import { Text, View, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Header } from '@/components/header';
 import { useRouter } from 'expo-router';
@@ -6,6 +6,12 @@ import { useRouter } from 'expo-router';
 export default function HomeScreen() {
     const router = useRouter();
 
+    const vibeSuggestions = [
+      { label: 'cozy, focused\nplaylist for\nstudying', vibe: 'cozy, focused playlist for studying' },
+      { label: 'fun, upbeat\nplaylist for a\nparty', vibe: 'fun, upbeat playlist for a party' },
+      { label: 'energetic, upbeat\nplaylist for going\non a run', vibe: 'energetic, upbeat playlist for going on a run' },
+    ];
+    
     const activity = [
     {
       initials: 'GJ',
@@ -43,36 +49,27 @@ export default function HomeScreen() {
       <Text style={styles.suggestedPromptsTitle}>Made For You</Text>
       {/* Made For You Text Prompts */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playlistSuggestionsRow}>
-        <LinearGradient
-          colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.playlistSuggestions}
+      {vibeSuggestions.map((s) => (
+        <Pressable
+          key={s.vibe}
+          onPress={() =>
+            router.push({
+              pathname: '/create-playlist',
+              params: { vibe: s.vibe, t: String(Date.now()) },
+            })
+          }
+          style={({ pressed }) => pressed && { opacity: 0.7 }}
         >
-          <Text style={styles.playlistSuggestionsText}>
-            cozy, focused{'\n'}playlist for{'\n'}studying
-          </Text>
-        </LinearGradient>
-        <LinearGradient
-          colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.playlistSuggestions}
-        >
-          <Text style={styles.playlistSuggestionsText}>
-            fun, upbeat{'\n'}playlist for a{'\n'}party
-          </Text>
-        </LinearGradient>
-        <LinearGradient
-          colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.playlistSuggestions}
-        >
-          <Text style={styles.playlistSuggestionsText}>
-            energentic, upbeat{'\n'}playlist for going{'\n'}on a run
-          </Text>
-        </LinearGradient>
+          <LinearGradient
+            colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.playlistSuggestions}
+          >
+            <Text style={styles.playlistSuggestionsText}>{s.label}</Text>
+          </LinearGradient>
+        </Pressable>
+      ))}
       </ScrollView>
 
       <Text style={styles.recentActivityTitle}>Recent Activity</Text>
