@@ -5,6 +5,7 @@ import {
   Text,
   TextInput,
   View,
+  Image,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -210,6 +211,9 @@ export default function SignUp() {
 
   return (
     <View style={styles.container}>
+      <Image source={require("../../assets/images/AmbienceLogoVertical.png")}
+        style={styles.logo}
+      />
       <Text style={styles.title}>Sign Up</Text>
 
       <View style={styles.form}>
@@ -288,6 +292,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
     backgroundColor: '#F8F8FF',
+    alignItems: 'center',
   },
 
   title: {
@@ -368,11 +373,11 @@ const styles = StyleSheet.create({
     color: '#9267DC',
   },
   verificationMessage: {
-  fontFamily: 'Inter_400Regular',
-  fontSize: 14,
-  color: '#9267DC',
-  textAlign: 'center',
-},
+    fontFamily: 'Inter_400Regular',
+    fontSize: 14,
+    color: '#9267DC',
+    textAlign: 'center',
+  },
 
   verificationCodeContainer: {
     position: 'relative',
@@ -418,5 +423,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#9267DC',
     marginTop: -12,
+  },
+  logo: {
+    width: 140,
+    height: 140,
+    resizeMode: "contain",
   },
 });

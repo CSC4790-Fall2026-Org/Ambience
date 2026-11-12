@@ -1,53 +1,48 @@
-import { Text, View, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { Text, View, ScrollView, StyleSheet, Pressable, Image, Linking } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Header } from '@/components/header';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { getRecentlyPlayed, RecentTrack } from '@/lib/spotify';
+import { useCallback, useState } from 'react';
+import { getActivityFeed, type ActivityItem } from '../lib/recent-activity';
+
+function timeAgo(ms: number): string {
+  const mins = Math.floor((Date.now() - ms) / 60_000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
 
 export default function HomeScreen() {
     const router = useRouter();
+    const [feed, setFeed] = useState<ActivityItem[]>([]);
+    const [feedLoaded, setFeedLoaded] = useState(false);
+
+    useFocusEffect(
+      useCallback(() => {
+        let cancelled = false;
+        getActivityFeed()
+          .then((items) => { if (!cancelled) setFeed(items); })
+          .catch((e) => console.warn('Activity feed failed:', e))
+          .finally(() => { if (!cancelled) setFeedLoaded(true); });
+        return () => { cancelled = true; };
+      }, [])
+    );
 
     const vibeSuggestions = [
       { label: 'cozy, focused\nplaylist for\nstudying', vibe: 'cozy, focused playlist for studying' },
       { label: 'fun, upbeat\nplaylist for a\nparty', vibe: 'fun, upbeat playlist for a party' },
       { label: 'energetic, upbeat\nplaylist for going\non a run', vibe: 'energetic, upbeat playlist for going on a run' },
+      { label: 'motivational, fun\nplaylist for going\non a hike', vibe: 'motivational, fun playlist for going on a hike' },
     ];
     
-    const activity = [
-    {
-      initials: 'GJ',
-      name: 'Friend Name',
-      username: '@username',
-      action: 'created a playlist',
-      title: 'Playlist Title',
-    },
-    {
-      initials: 'SO',
-      name: 'Friend Name',
-      username: '@username',
-      action: 'rated a song',
-      title: 'Song Title',
-      artist: 'Artist Name',
-      type: 'song',
-      rating: 5,
-      reactions: ['❤️', '👍', '🔥', '💃', '👎'],
-    },
-    {
-      initials: 'EW',
-      name: 'Friend Name',
-      username: '@username',
-      action: 'rated a song',
-      title: 'Song Title',
-      artist: 'Artist Name',
-      type: 'song',
-      rating: 3,
-      reactions: ['❤️', '👍', '🔥', '💃', '👎'],
-    },
-  ];
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
       <Header />
       <Text style={styles.suggestedPromptsTitle}>Made For You</Text>
-      {/* Made For You Text Prompts */}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playlistSuggestionsRow}>
       {vibeSuggestions.map((s) => (
         <Pressable
@@ -73,78 +68,72 @@ export default function HomeScreen() {
       </ScrollView>
 
       <Text style={styles.recentActivityTitle}>Recent Activity</Text>
-      {/* Recent Activity Feed */}
-      <View style={styles.activityFeed}>
-        {activity.map((activity, index) => (
-          <View style={styles.activityItem} key={index}>
 
-            {/* Profile Picture */}
+      <View style={styles.activityFeed}>
+        {feedLoaded && feed.length === 0 && (
+          <Text style={styles.emptyNote}>
+            Nothing here yet. Make a playlist or connect Spotify to get started.
+          </Text>
+        )}
+
+        {feed.map((item) => (
+          <View style={styles.activityItem} key={item.id}>
             <View style={styles.profilePic}>
-              <Text style={styles.profileInitials}>
-                {activity.initials}
-              </Text>
+              <Text style={styles.profileInitials}>{item.initials}</Text>
             </View>
 
-            {/* Name and Description */}
             <View style={styles.activityHeader}>
               <Text style={styles.activityText}>
-                <Text style={styles.friendName}>
-                  {activity.name}
-                </Text>{' '}
-                <Text style={styles.activityAction}>
-                  {activity.action}
-                </Text>
+                <Text style={styles.friendName}>{item.name}</Text>{' '}
+                <Text style={styles.activityAction}>{item.action}</Text>
               </Text>
-
               <Text style={styles.username}>
-                {activity.username}
+                {[item.username, timeAgo(item.createdAt)].filter(Boolean).join(' · ')}
               </Text>
             </View>
 
-            {/* Playlist/Song Image */}
-            <LinearGradient
-              colors={['#F2E6FF', '#C8E9FF', '#F2E6FF']}
-              start={{ x: 0.1, y: 0.8 }}
-              end={{ x: 0.9, y: 0.2 }}
-              style={styles.activityImage}
-            />
+            <Pressable
+              disabled={!item.url}
+              onPress={() => item.url && Linking.openURL(item.url)}
+              style={({ pressed }) => pressed && { opacity: 0.8 }}
+            >
+              {item.artUrl ? (
+                <Image source={{ uri: item.artUrl }} style={styles.activityImage} />
+              ) : (
+                <LinearGradient
+                  colors={['#F2E6FF', '#C8E9FF', '#F2E6FF']}
+                  start={{ x: 0.1, y: 0.8 }}
+                  end={{ x: 0.9, y: 0.2 }}
+                  style={styles.activityImage}
+                />
+              )}
+            </Pressable>
 
-            {/* Title, artist, and star rating */}
             <View style={styles.trackInfo}>
-                <View style={styles.trackText}>
-                    <Text style={styles.activityTitle}>
-                        {activity.title}
+              <View style={styles.trackText}>
+                <Text style={styles.activityTitle}>{item.title}</Text>
+                {!!item.artist && <Text style={styles.artistName}>{item.artist}</Text>}
+              </View>
+              {item.type === 'song' && (
+                <View style={styles.starRating}>
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <Text key={i} style={[styles.star, i >= (item.rating ?? 0) && styles.emptyStar]}>
+                      ★
                     </Text>
-                    {activity.type === 'song' && (
-                        <Text style={styles.artistName}>
-                            {activity.artist}
-                        </Text>
-                    )}
+                  ))}
                 </View>
-                {activity.type === 'song' && (
-                    <View style={styles.starRating}>
-                        {Array.from({ length: 5 }, (_, index) => (
-                            <Text key={index} style={[ styles.star, index >= activity.rating && styles.emptyStar, ]} >
-                                ★
-                            </Text>
-                        ))}
-                    </View>
-                )}
-          </View>
-          
-          {/* Reactions For Songs */}
-          {activity.type === 'song' && (
-            <View style={styles.reactionBar}>
-                <Text style={styles.reactLabel}>
-                    React:
-                </Text>
-                {activity.reactions.map((emoji, index) => (
-                    <Text key={index} style={styles.reactionEmoji}>
-                        {emoji}
-                    </Text> ))}
+              )}
             </View>
-           )}
-           </View>
+
+            {item.type === 'song' && (
+              <View style={styles.reactionBar}>
+                <Text style={styles.reactLabel}>React:</Text>
+                {item.reactions?.map((emoji, i) => (
+                  <Text key={i} style={styles.reactionEmoji}>{emoji}</Text>
+                ))}
+              </View>
+            )}
+          </View>
         ))}
       </View>
 
@@ -155,28 +144,10 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#F8F8FF',
-    paddingBottom: 40,
+    paddingBottom: 90,
   },
   scrollView: {
     backgroundColor: '#F8F8FF',
-  },
-  header: {
-    width: '100%',
-    height: 134,
-    backgroundColor: '#E7E6FF',
-  },
-  tempLogo: {
-    width: 163,
-    height: 78,
-    marginLeft: 0,
-    marginTop: 67,
-    fontFamily: 'Inter', //fix font, it's not getting applied right now
-    fontStyle: 'normal',
-    fontWeight: 400,
-    fontSize: 36,
-    lineHeight: 44,
-    textAlign: 'center',
-    color: '#9267DC',
   },
   suggestedPromptsTitle: {
     marginLeft: 26,
@@ -336,5 +307,9 @@ const styles = StyleSheet.create({
   },
   reactionEmoji: {
     fontSize: 20,
+  },
+  emptyNote: {
+  fontSize: 14,
+  color: '#9267DC',
   },
 });

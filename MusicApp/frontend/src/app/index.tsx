@@ -1,4 +1,4 @@
-import { Text, View, TextInput, Pressable, StyleSheet } from 'react-native';
+import { Text, View, TextInput, Pressable, StyleSheet, Image } from 'react-native';
 import { router } from 'expo-router';
 import { makeRedirectUri } from 'expo-auth-session';
 
@@ -56,6 +56,9 @@ export default function LogIn() {
         <Text style={{ position: 'absolute', top: 80, left: 10, fontSize: 11, color: 'red' }}>
           ID: {process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(0, 4)}…{process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(-4)}
         </Text>
+        <Image source={require("../../assets/images/AmbienceLogoVertical.png")}
+          style={styles.logo}
+        />
         <Text style={styles.loginTitle}>Log in</Text>
           <View style={styles.loginForm}>
               <Text style={styles.label}>Email</Text>
@@ -112,13 +115,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F8FF',
+    alignItems: 'center',
   },
   loginTitle: {
     position: "absolute",
     width: 186,
     height: 65,
     left: 108,
-    top: 180,
+    top: 220,
     fontFamily: "Intel One Mono",
     fontWeight: "400",
     fontSize: 36,
@@ -139,7 +143,7 @@ const styles = StyleSheet.create({
     minWidth: 320,
     height: 390,
     left: 41,
-    top: 250,
+    top: 290,
     backgroundColor: "#E7E6FF",
     borderWidth: 1,
     borderColor: "#D9D9D9",
@@ -207,5 +211,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#9267DC',
     marginTop: -12,
+  },
+  logo: {
+    width: 200,
+    height: 210,
+    resizeMode: "contain",
+    paddingTop: 70,
   },
 });
