@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   },
   recentActivityTitle: {
     marginLeft: 26,
-    marginTop: 50,
+    marginTop: 35,
     fontFamily: 'Intel One Mono',
     fontStyle: 'normal',
     fontWeight: 400,
