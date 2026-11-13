@@ -1,7 +1,6 @@
 
 import * as AuthSession from 'expo-auth-session';
 import * as SecureStore from 'expo-secure-store';
-import { addSavedPlaylist } from './saved-playlists';
 
 const CLIENT_ID = '1c4fe76c8b8a47878276c01e2f535d10';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
@@ -31,8 +30,7 @@ export async function getValidToken(): Promise<string | null> {
   }
 
   if (!refresh) {
-    console.error('Spotify: No refresh token available.');
-    return null;
+    return null; // not connected yet, which is a normal state
   }
 
   try {
@@ -154,10 +152,40 @@ export async function createPlaylistFromSongs(name: string, description: string,
   });
 
   const url = playlist.external_urls?.spotify as string;
-  const imageUrl = found[0].imageUrl;
-
-  // Remember it so the Profile screen can list it
-  await addSavedPlaylist({ id: playlist.id, name, url, imageUrl, createdAt: Date.now() });
 
   return { url, added: uris.length, missed: songs.length - uris.length };
+}
+
+//playlists linked to spotify
+export type MyPlaylist = {
+  id: string;
+  name: string;
+  url: string;
+  imageUrl: string | null;
+};
+
+// Playlists on the linked Spotify account that this user owns
+export async function getMyPlaylists(myId: string, max = 30): Promise<MyPlaylist[]> {
+  const out: MyPlaylist[] = [];
+  let offset = 0;
+
+  while (out.length < max && offset < 200) {
+    const data = await spotify(`/me/playlists?limit=50&offset=${offset}`);
+    const items: any[] = data?.items ?? [];
+
+    for (const p of items) {
+      // Skip playlists the user only follows (including Spotify's own mixes)
+      if (!p || p.owner?.id !== myId) continue;
+      out.push({
+        id: p.id,
+        name: p.name,
+        url: p.external_urls?.spotify,
+        imageUrl: p.images?.[0]?.url ?? null,
+      });
+    }
+
+    if (!data?.next || items.length === 0) break;
+    offset += 50;
+  }
+  return out.slice(0, max);
 }

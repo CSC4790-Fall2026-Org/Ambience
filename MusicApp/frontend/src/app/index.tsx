@@ -1,17 +1,15 @@
-import { Text, View, TextInput, Pressable, StyleSheet, Image } from 'react-native';
+import { Text, View, TextInput, Pressable, StyleSheet, ScrollView, Platform, Image } from 'react-native';
 import { router } from 'expo-router';
-import { makeRedirectUri } from 'expo-auth-session';
-
-const redirectUri = makeRedirectUri({ scheme: 'musicapp', path: 'spotify-auth' });
 
 import { useSignIn } from '@clerk/expo'
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 
 export default function LogIn() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const { signIn } = useSignIn();
     const [errorMessage, setErrorMessage] = useState('');
+    const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
     const handleSignIn = async () => {
       setErrorMessage('');
@@ -49,13 +47,13 @@ export default function LogIn() {
     };
 
     return (
-        <View style={styles.container}>
-          <Text selectable style={{ position: 'absolute', top: 60, left: 10, right: 10, fontSize: 11, color: 'red' }}>
-          {redirectUri}
-        </Text>
-        <Text style={{ position: 'absolute', top: 80, left: 10, fontSize: 11, color: 'red' }}>
-          ID: {process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(0, 4)}…{process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(-4)}
-        </Text>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: '#F8F8FF' }}
+        contentContainerStyle={[styles.container, { minHeight: 760 }]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        automaticallyAdjustKeyboardInsets
+      >
         <Image source={require("../../assets/images/AmbienceLogoVertical.png")}
           style={styles.logo}
         />
@@ -73,6 +71,9 @@ export default function LogIn() {
                     setEmail(value);
                     setErrorMessage('');
                   }}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  submitBehavior="submit"
               />
               <Text style={styles.label}>Password</Text>
               <TextInput
@@ -85,6 +86,8 @@ export default function LogIn() {
                     setPassword(value);
                     setErrorMessage('');
                   }}
+                  returnKeyType="go"
+                  onSubmitEditing={handleSignIn}
               />
               {errorMessage ? (
                 <Text style={styles.errorText}>{errorMessage}</Text>
@@ -107,7 +110,7 @@ export default function LogIn() {
                 </Pressable>
               )}
           </View>
-        </View>
+      </ScrollView>
     )
 }
 
