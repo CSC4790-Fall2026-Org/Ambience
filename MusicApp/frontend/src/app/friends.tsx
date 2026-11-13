@@ -55,9 +55,6 @@ const visibleFriends = friends.filter((f) =>
       {/* Title */}
       <View style={styles.titleRow}>
         <Text style={styles.title}>Friends</Text>
-        <Pressable style={styles.addFriendButton}>
-          <Feather name="user-plus" size={20} color="#4491E9" />
-        </Pressable>
       </View>
 
       <FriendInvite onFriendAdded={loadFriends} />
@@ -165,17 +162,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: 'IntelOneMono',
-    fontSize: 32,
+    fontStyle: 'normal',
+    fontWeight: 400,
+    fontSize: 28,
     lineHeight: 44,
     color: '#4491E9',
-  },
-  addFriendButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#C9E2FF',
+    marginTop: 15,
   },
 
   searchField: {
