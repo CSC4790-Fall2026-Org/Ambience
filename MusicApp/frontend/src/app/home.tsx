@@ -1,7 +1,20 @@
-import { Text, View, ScrollView, StyleSheet, Pressable } from 'react-native';
+import { Text, View, ScrollView, StyleSheet, Pressable, Image, Linking } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Header } from '@/components/header';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { getFeed, syncMyPlays, type FeedItem } from '../lib/social';
+
+function timeAgo(iso: string) {
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+
 
 export default function HomeScreen() {
     const router = useRouter();
@@ -12,7 +25,7 @@ export default function HomeScreen() {
       { label: 'energetic, upbeat\nplaylist for going\non a run', vibe: 'energetic, upbeat playlist for going on a run' },
     ];
     
-    const activity = [
+    const placeholderActivity = [
     {
       initials: 'GJ',
       name: 'Friend Name',
@@ -43,6 +56,36 @@ export default function HomeScreen() {
       reactions: ['❤️', '👍', '🔥', '💃', '👎'],
     },
   ];
+  const [feed, setFeed] = useState<FeedItem[]>([]);
+
+useFocusEffect(
+  useCallback(() => {
+    (async () => {
+      try {
+        setFeed((await getFeed()).items);
+        await syncMyPlays(); // publish my own recent plays for friends
+      } catch (e) {
+        console.log('Friend feed unavailable:', e);
+      }
+    })();
+  }, [])
+);
+
+// Real friend activity when there is any, otherwise your placeholder cards
+const items: any[] = feed.length
+  ? feed.map((f) => ({
+      initials: f.displayName.slice(0, 2).toUpperCase(),
+      avatarUrl: f.avatarUrl,
+      name: f.displayName,
+      username: timeAgo(f.playedAt),
+      action: 'listened to',
+      title: f.title,
+      artist: f.artist,
+      imageUrl: f.imageUrl,
+      url: f.url,
+      type: 'play',
+    }))
+  : placeholderActivity;
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
       <Header />
@@ -75,14 +118,16 @@ export default function HomeScreen() {
       <Text style={styles.recentActivityTitle}>Recent Activity</Text>
       {/* Recent Activity Feed */}
       <View style={styles.activityFeed}>
-        {activity.map((activity, index) => (
+        {items.map((activity, index) => (
           <View style={styles.activityItem} key={index}>
 
             {/* Profile Picture */}
             <View style={styles.profilePic}>
-              <Text style={styles.profileInitials}>
-                {activity.initials}
-              </Text>
+            {activity.avatarUrl ? (
+              <Image source={{ uri: activity.avatarUrl }} style={{ width: 49, height: 49, borderRadius: 25 }} />
+            ) : (
+              <Text style={styles.profileInitials}>{activity.initials}</Text>
+            )}
             </View>
 
             {/* Name and Description */}
@@ -102,12 +147,22 @@ export default function HomeScreen() {
             </View>
 
             {/* Playlist/Song Image */}
-            <LinearGradient
-              colors={['#F2E6FF', '#C8E9FF', '#F2E6FF']}
-              start={{ x: 0.1, y: 0.8 }}
-              end={{ x: 0.9, y: 0.2 }}
-              style={styles.activityImage}
-            />
+            <Pressable
+              disabled={!activity.url}
+              onPress={() => Linking.openURL(activity.url)}
+              style={({ pressed }) => pressed && { opacity: 0.8 }}
+            >
+              {activity.imageUrl ? (
+                <Image source={{ uri: activity.imageUrl }} style={styles.activityImage} />
+              ) : (
+                <LinearGradient
+                  colors={['#F2E6FF', '#C8E9FF', '#F2E6FF']}
+                  start={{ x: 0.1, y: 0.8 }}
+                  end={{ x: 0.9, y: 0.2 }}
+                  style={styles.activityImage}
+                />
+              )}
+            </Pressable>
 
             {/* Title, artist, and star rating */}
             <View style={styles.trackInfo}>
@@ -135,13 +190,13 @@ export default function HomeScreen() {
           {/* Reactions For Songs */}
           {activity.type === 'song' && (
             <View style={styles.reactionBar}>
-                <Text style={styles.reactLabel}>
-                    React:
-                </Text>
-                {activity.reactions.map((emoji, index) => (
-                    <Text key={index} style={styles.reactionEmoji}>
-                        {emoji}
-                    </Text> ))}
+              <Text style={styles.reactLabel}>
+                React:
+              </Text>
+              {activity.reactions.map((emoji: string, index: number) => (
+                <Text key={index} style={styles.reactionEmoji}>
+                  {emoji}
+                </Text> ))}
             </View>
            )}
            </View>
