@@ -14,142 +14,163 @@ function timeAgo(iso: string) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
+type ActivityCard = {
+  key: string;
+  initials: string;
+  avatarUrl?: string | null;
+  name: string;
+  username: string;
+  action: string;
+  title: string;
+  artist?: string;
+  imageUrl?: string | null;
+  url?: string | null;
+  type?: 'song' | 'play';
+  rating?: number;
+  reactions?: string[];
+};
 
+const vibeSuggestions = [
+  { label: 'cozy, focused\nplaylist for\nstudying', vibe: 'cozy, focused playlist for studying' },
+  { label: 'fun, upbeat\nplaylist for a\nparty', vibe: 'fun, upbeat playlist for a party' },
+  { label: 'energetic, upbeat\nplaylist for going\non a run', vibe: 'energetic, upbeat playlist for going on a run' },
+  { label: 'motivational, fun\nplaylist for going\non a hike', vibe: 'motivational, fun playlist for going on a hike' },
+];
+
+const placeholderActivity: ActivityCard[] = [
+  {
+    key: 'placeholder-0',
+    initials: 'GJ',
+    name: 'Friend Name',
+    username: '@username',
+    action: 'created a playlist',
+    title: 'Playlist Title',
+  },
+  {
+    key: 'placeholder-1',
+    initials: 'SO',
+    name: 'Friend Name',
+    username: '@username',
+    action: 'rated a song',
+    title: 'Song Title',
+    artist: 'Artist Name',
+    type: 'song',
+    rating: 5,
+    reactions: ['❤️', '👍', '🔥', '💃', '👎'],
+  },
+  {
+    key: 'placeholder-2',
+    initials: 'EW',
+    name: 'Friend Name',
+    username: '@username',
+    action: 'rated a song',
+    title: 'Song Title',
+    artist: 'Artist Name',
+    type: 'song',
+    rating: 3,
+    reactions: ['❤️', '👍', '🔥', '💃', '👎'],
+  },
+];
 
 export default function HomeScreen() {
-    const router = useRouter();
-
-    const vibeSuggestions = [
-      { label: 'cozy, focused\nplaylist for\nstudying', vibe: 'cozy, focused playlist for studying' },
-      { label: 'fun, upbeat\nplaylist for a\nparty', vibe: 'fun, upbeat playlist for a party' },
-      { label: 'energetic, upbeat\nplaylist for going\non a run', vibe: 'energetic, upbeat playlist for going on a run' },
-    ];
-    
-    const placeholderActivity = [
-    {
-      initials: 'GJ',
-      name: 'Friend Name',
-      username: '@username',
-      action: 'created a playlist',
-      title: 'Playlist Title',
-    },
-    {
-      initials: 'SO',
-      name: 'Friend Name',
-      username: '@username',
-      action: 'rated a song',
-      title: 'Song Title',
-      artist: 'Artist Name',
-      type: 'song',
-      rating: 5,
-      reactions: ['❤️', '👍', '🔥', '💃', '👎'],
-    },
-    {
-      initials: 'EW',
-      name: 'Friend Name',
-      username: '@username',
-      action: 'rated a song',
-      title: 'Song Title',
-      artist: 'Artist Name',
-      type: 'song',
-      rating: 3,
-      reactions: ['❤️', '👍', '🔥', '💃', '👎'],
-    },
-  ];
+  const router = useRouter();
   const [feed, setFeed] = useState<FeedItem[]>([]);
 
-useFocusEffect(
-  useCallback(() => {
-    (async () => {
-      try {
-        setFeed((await getFeed()).items);
-        await syncMyPlays(); // publish my own recent plays for friends
-      } catch (e) {
-        console.log('Friend feed unavailable:', e);
-      }
-    })();
-  }, [])
-);
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        try {
+          const { items } = await getFeed();
+          if (!cancelled) setFeed(items);
+        } catch (e) {
+          console.log('Friend feed unavailable:', e);
+        }
+        // Publish my own recent plays for friends (a failure here shouldn't hide the feed)
+        try {
+          await syncMyPlays();
+        } catch (e) {
+          console.log('Could not publish plays:', e);
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [])
+  );
 
-// Real friend activity when there is any, otherwise your placeholder cards
-const items: any[] = feed.length
-  ? feed.map((f) => ({
-      initials: f.displayName.slice(0, 2).toUpperCase(),
-      avatarUrl: f.avatarUrl,
-      name: f.displayName,
-      username: timeAgo(f.playedAt),
-      action: 'listened to',
-      title: f.title,
-      artist: f.artist,
-      imageUrl: f.imageUrl,
-      url: f.url,
-      type: 'play',
-    }))
-  : placeholderActivity;
+  // Real friend plays first, then the placeholder cards
+  const realActivity: ActivityCard[] = feed.map((f) => ({
+    key: `${f.userId}-${f.trackId}`,
+    initials: f.displayName.slice(0, 2).toUpperCase(),
+    avatarUrl: f.avatarUrl,
+    name: f.displayName,
+    username: timeAgo(f.playedAt),
+    action: 'listened to',
+    title: f.title,
+    artist: f.artist,
+    imageUrl: f.imageUrl,
+    url: f.url,
+    type: 'play',
+  }));
+  const items = [...realActivity, ...placeholderActivity];
+
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
       <Header />
       <Text style={styles.suggestedPromptsTitle}>Made For You</Text>
-      {/* Made For You Text Prompts */}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.playlistSuggestionsRow}>
-      {vibeSuggestions.map((s) => (
-        <Pressable
-          key={s.vibe}
-          onPress={() =>
-            router.push({
-              pathname: '/create-playlist',
-              params: { vibe: s.vibe, t: String(Date.now()) },
-            })
-          }
-          style={({ pressed }) => pressed && { opacity: 0.7 }}
-        >
-          <LinearGradient
-            colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.playlistSuggestions}
+        {vibeSuggestions.map((s) => (
+          <Pressable
+            key={s.vibe}
+            onPress={() =>
+              router.push({
+                pathname: '/create-playlist',
+                params: { vibe: s.vibe, t: String(Date.now()) },
+              })
+            }
+            style={({ pressed }) => pressed && { opacity: 0.7 }}
           >
-            <Text style={styles.playlistSuggestionsText}>{s.label}</Text>
-          </LinearGradient>
-        </Pressable>
-      ))}
+            <LinearGradient
+              colors={['#FDE6FF', '#DCECFF', '#FDE6FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.playlistSuggestions}
+            >
+              <Text style={styles.playlistSuggestionsText}>{s.label}</Text>
+            </LinearGradient>
+          </Pressable>
+        ))}
       </ScrollView>
 
       <Text style={styles.recentActivityTitle}>Recent Activity</Text>
-      {/* Recent Activity Feed */}
-      <View style={styles.activityFeed}>
-        {items.map((activity, index) => (
-          <View style={styles.activityItem} key={index}>
 
+      <View style={styles.activityFeed}>
+        {items.map((activity) => (
+          <View style={styles.activityItem} key={activity.key}>
             {/* Profile Picture */}
             <View style={styles.profilePic}>
-            {activity.avatarUrl ? (
-              <Image source={{ uri: activity.avatarUrl }} style={{ width: 49, height: 49, borderRadius: 25 }} />
-            ) : (
-              <Text style={styles.profileInitials}>{activity.initials}</Text>
-            )}
+              {activity.avatarUrl ? (
+                <Image source={{ uri: activity.avatarUrl }} style={{ width: 49, height: 49, borderRadius: 25 }} />
+              ) : (
+                <Text style={styles.profileInitials}>{activity.initials}</Text>
+              )}
             </View>
 
             {/* Name and Description */}
             <View style={styles.activityHeader}>
               <Text style={styles.activityText}>
-                <Text style={styles.friendName}>
-                  {activity.name}
-                </Text>{' '}
-                <Text style={styles.activityAction}>
-                  {activity.action}
-                </Text>
+                <Text style={styles.friendName}>{activity.name}</Text>{' '}
+                <Text style={styles.activityAction}>{activity.action}</Text>
               </Text>
-
-              <Text style={styles.username}>
-                {activity.username}
-              </Text>
+              <Text style={styles.username}>{activity.username}</Text>
             </View>
 
-            {/* Playlist/Song Image */}
+            {/* Playlist/Song Image (opens Spotify when there's a link) */}
             <Pressable
               disabled={!activity.url}
-              onPress={() => Linking.openURL(activity.url)}
+              onPress={() => activity.url && Linking.openURL(activity.url)}
               style={({ pressed }) => pressed && { opacity: 0.8 }}
             >
               {activity.imageUrl ? (
@@ -166,43 +187,38 @@ const items: any[] = feed.length
 
             {/* Title, artist, and star rating */}
             <View style={styles.trackInfo}>
-                <View style={styles.trackText}>
-                    <Text style={styles.activityTitle}>
-                        {activity.title}
+              <View style={styles.trackText}>
+                <Text style={styles.activityTitle}>{activity.title}</Text>
+                {!!activity.artist && <Text style={styles.artistName}>{activity.artist}</Text>}
+              </View>
+              {activity.type === 'song' && (
+                <View style={styles.starRating}>
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <Text
+                      key={index}
+                      style={[styles.star, index >= (activity.rating ?? 0) && styles.emptyStar]}
+                    >
+                      ★
                     </Text>
-                    {activity.type === 'song' && (
-                        <Text style={styles.artistName}>
-                            {activity.artist}
-                        </Text>
-                    )}
+                  ))}
                 </View>
-                {activity.type === 'song' && (
-                    <View style={styles.starRating}>
-                        {Array.from({ length: 5 }, (_, index) => (
-                            <Text key={index} style={[ styles.star, index >= activity.rating && styles.emptyStar, ]} >
-                                ★
-                            </Text>
-                        ))}
-                    </View>
-                )}
-          </View>
-          
-          {/* Reactions For Songs */}
-          {activity.type === 'song' && (
-            <View style={styles.reactionBar}>
-              <Text style={styles.reactLabel}>
-                React:
-              </Text>
-              {activity.reactions.map((emoji: string, index: number) => (
-                <Text key={index} style={styles.reactionEmoji}>
-                  {emoji}
-                </Text> ))}
+              )}
             </View>
-           )}
-           </View>
+
+            {/* Reactions For Songs */}
+            {activity.type === 'song' && (
+              <View style={styles.reactionBar}>
+                <Text style={styles.reactLabel}>React:</Text>
+                {activity.reactions?.map((emoji, index) => (
+                  <Text key={index} style={styles.reactionEmoji}>
+                    {emoji}
+                  </Text>
+                ))}
+              </View>
+            )}
+          </View>
         ))}
       </View>
-
     </ScrollView>
   );
 }
@@ -210,28 +226,10 @@ const items: any[] = feed.length
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#F8F8FF',
-    paddingBottom: 40,
+    paddingBottom: 90,
   },
   scrollView: {
     backgroundColor: '#F8F8FF',
-  },
-  header: {
-    width: '100%',
-    height: 134,
-    backgroundColor: '#E7E6FF',
-  },
-  tempLogo: {
-    width: 163,
-    height: 78,
-    marginLeft: 0,
-    marginTop: 67,
-    fontFamily: 'Inter', //fix font, it's not getting applied right now
-    fontStyle: 'normal',
-    fontWeight: 400,
-    fontSize: 36,
-    lineHeight: 44,
-    textAlign: 'center',
-    color: '#9267DC',
   },
   suggestedPromptsTitle: {
     marginLeft: 26,
@@ -391,5 +389,9 @@ const styles = StyleSheet.create({
   },
   reactionEmoji: {
     fontSize: 20,
+  },
+  emptyNote: {
+  fontSize: 14,
+  color: '#9267DC',
   },
 });

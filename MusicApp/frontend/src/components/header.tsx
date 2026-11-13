@@ -1,6 +1,6 @@
 //COMPONENT: header with optional back button, logo, and clickable profile picture
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, Image } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,7 +31,9 @@ export function Header({ onBack }: HeaderProps) {
             <Ionicons name="chevron-back" size={22} color="#4491E9" />
           </Pressable>
         )}
-        <Text style={styles.logo}>Logo</Text>
+        <Image source={require("../../assets/images/AmbienceLogoHorizontal.png")}
+          style={{ width: 230, height: 400, resizeMode: "contain", marginLeft: -20 }}
+        />
       </View>
 
       {/* Takes you to your own profile from every page */}
@@ -76,11 +78,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#C9E2FF',
-  },
-  logo: {
-    fontFamily: 'IntelOneMono',
-    fontSize: 36,
-    color: '#9267DC',
   },
   profileButton: {
     width: 50,

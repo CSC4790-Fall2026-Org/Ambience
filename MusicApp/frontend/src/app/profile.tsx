@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F8FF',
   },
   container: {
-    paddingBottom: 124,
+    paddingBottom: 145,
   },
   profileRow: {
     flexDirection: 'row',
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
     gap: 26,
     marginTop: 33,
     marginBottom: 33,
-    paddingLeft: 46,
+    paddingLeft: 34,
   },
   profileText: {
     flex: 1,
