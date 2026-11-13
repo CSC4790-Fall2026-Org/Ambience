@@ -104,7 +104,7 @@ export type RecentTrack = {
   artist: string;
   imageUrl: string | null;
   url?: string;
-  playedAt: number;
+  playedAt: string;
 };
 
 export async function getRecentlyPlayed(limit = 20): Promise<RecentTrack[]> {
@@ -124,7 +124,7 @@ export async function getRecentlyPlayed(limit = 20): Promise<RecentTrack[]> {
       artist: (t.artists ?? []).map((a: any) => a.name).join(', '),
       imageUrl: t.album?.images?.[1]?.url ?? t.album?.images?.[0]?.url ?? null,
       url: t.external_urls?.spotify,
-      playedAt: new Date(item.played_at).getTime(),
+      playedAt: item.played_at,
     });
   }
   return tracks;
