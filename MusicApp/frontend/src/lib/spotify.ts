@@ -31,8 +31,7 @@ export async function getValidToken(): Promise<string | null> {
   }
 
   if (!refresh) {
-    console.error('Spotify: No refresh token available.');
-    return null;
+    return null; // not connected yet, which is a normal state
   }
 
   try {

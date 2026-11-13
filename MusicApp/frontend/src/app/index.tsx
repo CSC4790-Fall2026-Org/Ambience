@@ -1,8 +1,5 @@
 import { Text, View, TextInput, Pressable, StyleSheet, Image } from 'react-native';
 import { router } from 'expo-router';
-import { makeRedirectUri } from 'expo-auth-session';
-
-const redirectUri = makeRedirectUri({ scheme: 'musicapp', path: 'spotify-auth' });
 
 import { useSignIn } from '@clerk/expo'
 import { useState } from 'react';
@@ -50,12 +47,6 @@ export default function LogIn() {
 
     return (
         <View style={styles.container}>
-          <Text selectable style={{ position: 'absolute', top: 60, left: 10, right: 10, fontSize: 11, color: 'red' }}>
-          {redirectUri}
-        </Text>
-        <Text style={{ position: 'absolute', top: 80, left: 10, fontSize: 11, color: 'red' }}>
-          ID: {process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(0, 4)}…{process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID?.slice(-4)}
-        </Text>
         <Image source={require("../../assets/images/AmbienceLogoVertical.png")}
           style={styles.logo}
         />
