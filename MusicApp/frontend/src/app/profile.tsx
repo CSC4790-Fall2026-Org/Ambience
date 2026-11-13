@@ -20,13 +20,14 @@ import {
   getValidToken,
   getRecentlyPlayed,
   clearTokens,
+  getMyPlaylists,
   type RecentTrack,
+  type MyPlaylist,
 } from '../lib/spotify';
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
 import { router, useFocusEffect } from 'expo-router';
 import { useClerk } from '@clerk/expo';
-import { getSavedPlaylists, type SavedPlaylist } from '../lib/saved-playlists';
 
 // completes the browser session return more cleanly
 WebBrowser.maybeCompleteAuthSession();
@@ -134,7 +135,7 @@ function RecentRow({ tracks }: { tracks: RecentTrack[] }) {
   );
 }
 
-function PlaylistRow({ items }: { items: SavedPlaylist[] }) {
+function PlaylistRow({ items }: { items: MyPlaylist[] }) {
   return (
     <ScrollView
       horizontal
@@ -171,13 +172,8 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(false);
   const [recent, setRecent] = useState<RecentTrack[]>([]);
   const [recentError, setRecentError] = useState<string | null>(null);
-  const [savedPlaylists, setSavedPlaylists] = useState<SavedPlaylist[]>([]);
-  // Refresh every time the Profile tab comes into view (e.g. after making a playlist)
-  useFocusEffect(
-    useCallback(() => {
-      getSavedPlaylists().then(setSavedPlaylists);
-    }, [])
-  );
+  const [myPlaylists, setMyPlaylists] = useState<MyPlaylist[]>([]);
+  const [playlistError, setPlaylistError] = useState<string | null>(null);  
   const [spotifyUser, setSpotifyUser] = useState<{
     displayName: string;
     username: string;
@@ -194,6 +190,7 @@ export default function ProfileScreen() {
         'playlist-modify-public',
         'playlist-modify-private',
         'user-read-recently-played',
+        'playlist-read-private',
       ],
       responseType: AuthSession.ResponseType.Code,
       usePKCE: true,
@@ -287,6 +284,26 @@ export default function ProfileScreen() {
     }
   };
 
+  const loadPlaylists = async (myId: string) => {
+    try {
+      setMyPlaylists(await getMyPlaylists(myId));
+      setPlaylistError(null);
+    } catch (e: any) {
+      setPlaylistError(
+        e.message?.toLowerCase().includes('scope')
+          ? 'Reconnect Spotify from the ⋯ menu to show your playlists.'
+          : e.message
+      );
+    }
+  };
+  
+  // Refresh when the tab comes into view (e.g. after making a playlist)
+  useFocusEffect(
+    useCallback(() => {
+      if (spotifyUser) loadPlaylists(spotifyUser.username.slice(1)); // username is "@id"
+    }, [spotifyUser?.username])
+  );
+
   const handleConnectSpotify = async () => {
     setMenuVisible(false);
     if (!request) {
@@ -302,6 +319,7 @@ export default function ProfileScreen() {
     await clearTokens();
     setSpotifyUser(null);
     setRecent([]);
+    setMyPlaylists([]);
     Alert.alert('Disconnected', 'Spotify account unlinked.');
   };
 
@@ -350,10 +368,14 @@ export default function ProfileScreen() {
       {/* Playlists */}
       <View style={styles.divider} />
       <Text style={styles.sectionTitle}>Playlists</Text>
-      {savedPlaylists.length === 0 ? (
-        <Text style={styles.recentNote}>Playlists you make with MusicVibe will show up here.</Text>
+      {!spotifyUser ? (
+        <Text style={styles.recentNote}>Connect Spotify from the ⋯ menu to see your playlists.</Text>
+      ) : playlistError ? (
+        <Text style={styles.recentNote}>{playlistError}</Text>
+      ) : myPlaylists.length === 0 ? (
+        <Text style={styles.recentNote}>No playlists on your Spotify account yet.</Text>
       ) : (
-        <PlaylistRow items={savedPlaylists} />
+        <PlaylistRow items={myPlaylists.map(playlist => ({ ...playlist, createdAt: Date.now() }))} />
       )}
       <View style={styles.divider} />
       <Text style={styles.sectionTitle}>Recently Played</Text>
