@@ -116,6 +116,9 @@ export default function HomeScreen() {
     }
   };
 
+  const removePhoto = () => {
+    setImageUri(null);
+  };
   
   const analyzePhoto = async () => {
     Keyboard.dismiss();
@@ -229,6 +232,18 @@ export default function HomeScreen() {
               </View>
               <Text style={styles.cardChevron}>›</Text>
             </LinearGradient>
+            {imageUri && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Remove photo"
+              onPress={removePhoto}
+              disabled={loading}
+              hitSlop={10}
+              style={styles.removeButton}
+            >
+              <Text style={styles.removeText}>✕</Text>
+            </Pressable>
+          )}
           </Pressable>
 
           <View style={styles.orRow}>
@@ -473,6 +488,23 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 39,
     fontWeight: '700',
+  },
+  removeButton: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(146, 103, 220, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removeText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 16,
   },
   thumbnail: {
     width: 72,
