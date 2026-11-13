@@ -49,6 +49,40 @@ export async function POST(request: NextRequest) {
       if (error) throw error;
     }
 
+        // Publish playlists too. Only touched when the app sent a list, so a failed
+    // playlist fetch on the phone never wipes what's already shared.
+    if (Array.isArray(body.playlists)) {
+      const plRows = body.playlists
+        .slice(0, 30)
+        .map((p: any, i: number) => {
+          const url = str(p?.url, 300);
+          const imageUrl = str(p?.imageUrl, 300);
+          return {
+            user_id: user.id,
+            playlist_id: str(p?.id, 64),
+            name: str(p?.name, 200),
+            url: url.startsWith("https://open.spotify.com/") ? url : null,
+            image_url: imageUrl.startsWith("https://") ? imageUrl : null,
+            position: i,
+          };
+        })
+        .filter((r: any) => /^[A-Za-z0-9]+$/.test(r.playlist_id) && r.name);
+
+      if (plRows.length) {
+        const { error } = await supabase
+          .from("shared_playlists")
+          .upsert(plRows, { onConflict: "user_id,playlist_id" });
+        if (error) throw error;
+      }
+
+      // Remove playlists the user no longer has
+      let del = supabase.from("shared_playlists").delete().eq("user_id", user.id);
+      if (plRows.length) {
+        del = del.not("playlist_id", "in", `(${plRows.map((r: any) => r.playlist_id).join(",")})`);
+      }
+      await del;
+    }
+
     // Keep the table small: drop plays older than 30 days
     const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     await supabase.from("shared_plays").delete().eq("user_id", user.id).lt("played_at", cutoff);
@@ -58,4 +92,5 @@ export async function POST(request: NextRequest) {
     console.error("social/sync:", e);
     return NextResponse.json({ error: e?.message ?? "Server error" }, { status: 500 });
   }
+  
 }

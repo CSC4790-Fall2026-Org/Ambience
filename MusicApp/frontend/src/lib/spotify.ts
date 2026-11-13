@@ -75,6 +75,11 @@ async function spotify(path: string, init: RequestInit = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+export async function getMySpotifyId(): Promise<string> {
+  const me = await spotify('/me');
+  return me.id;
+}
+
 async function findTrack(
   title: string,
   artist: string
