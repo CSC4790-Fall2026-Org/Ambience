@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -116,6 +118,7 @@ export default function HomeScreen() {
 
   
   const analyzePhoto = async () => {
+    Keyboard.dismiss();
     const text = description.trim();
   
     if (!imageUri && !text) {
@@ -183,6 +186,8 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        automaticallyAdjustKeyboardInsets
       >
         <Header />
 
@@ -244,6 +249,9 @@ export default function HomeScreen() {
               placeholder="Describe the vibe..."
               placeholderTextColor="#9467D7"
               multiline
+              maxLength={500}
+              returnKeyType="done"
+              submitBehavior="blurAndSubmit"
               textAlignVertical="center"
               style={styles.vibeInput}
               accessibilityLabel="Describe the vibe"
