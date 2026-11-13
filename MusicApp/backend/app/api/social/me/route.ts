@@ -43,6 +43,7 @@ export async function PATCH(request: NextRequest) {
     // Turning sharing off also removes what friends could already see
     if (!body.shareActivity) {
       await supabase.from("shared_plays").delete().eq("user_id", user.id);
+      await supabase.from("shared_playlists").delete().eq("user_id", user.id);
     }
 
     return NextResponse.json({ shareActivity: body.shareActivity });

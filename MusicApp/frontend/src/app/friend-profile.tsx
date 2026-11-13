@@ -1,10 +1,12 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useCallback, useState } from 'react';
 
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
+import { getFriendProfile, type FriendProfile } from '../lib/social';
 
 //playlist fills as [bottom, top] -- figma uses angular gradients which React Native can't draw so these are vertical gradients
 const tileGradients = [
@@ -64,19 +66,120 @@ function TileRow({ tiles }: { tiles: Tile[] }) {
   );
 }
 
+type LiveTile = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  imageUrl: string | null;
+  url: string | null;
+};
+
+//row for real data from a friend (album/playlist art, taps open Spotify)
+function LiveRow({ tiles }: { tiles: LiveTile[] }) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tileRowScroll}
+      contentContainerStyle={styles.tileRow}
+    >
+      {tiles.map((t, index) => (
+        <Pressable
+          key={t.id}
+          style={styles.liveTile}
+          disabled={!t.url}
+          onPress={() => t.url && Linking.openURL(t.url)}
+        >
+          <View style={styles.tileShadow}>
+            {t.imageUrl ? (
+              <Image source={{ uri: t.imageUrl }} style={styles.tileCover} />
+            ) : (
+              <LinearGradient
+                colors={tileGradients[index % tileGradients.length]}
+                start={{ x: 0.5, y: 1 }}
+                end={{ x: 0.5, y: 0 }}
+                style={styles.tileCover}
+              />
+            )}
+          </View>
+          <Text style={[styles.tileTitle, styles.tileText]} numberOfLines={1}>
+            {t.title}
+          </Text>
+          {!!t.subtitle && (
+            <Text style={styles.tileSub} numberOfLines={1}>
+              {t.subtitle}
+            </Text>
+          )}
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 //a friend's profile -- opened by clicking a friend in the friends list
 export default function FriendProfileScreen() {
   const params = useLocalSearchParams<{
+    id?: string;
     initials?: string;
     colorIndex?: string;
     name?: string;
     username?: string;
+    avatarUrl?: string;
   }>();
+
+  const [data, setData] = useState<FriendProfile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  //load the friend's real profile (sample friends have no id, so skip)
+  useFocusEffect(
+    useCallback(() => {
+      if (!params.id) {
+        setLoaded(true);
+        return;
+      }
+      let cancelled = false;
+      getFriendProfile(params.id)
+        .then((d) => {
+          if (!cancelled) {
+            setData(d);
+            setError(null);
+          }
+        })
+        .catch((e) => {
+          if (!cancelled) setError(e.message);
+        })
+        .finally(() => {
+          if (!cancelled) setLoaded(true);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, [params.id])
+  );
 
   const initials = params.initials ?? 'GJ';
   const colorIndex = Number(params.colorIndex ?? 0);
-  const name = params.name ?? 'Name';
+  const name = data?.profile.displayName ?? params.name ?? 'Name';
   const username = params.username ?? '@username';
+  const avatarUrl = data?.profile.avatarUrl ?? (params.avatarUrl || null);
+  const sharing = data?.profile.sharing ?? true;
+
+  const playlistTiles: LiveTile[] = (data?.playlists ?? []).map((p) => ({
+    id: p.id,
+    title: p.name,
+    imageUrl: p.imageUrl,
+    url: p.url,
+  }));
+  const playTiles: LiveTile[] = (data?.plays ?? []).map((p) => ({
+    id: p.trackId,
+    title: p.title,
+    subtitle: p.artist,
+    imageUrl: p.imageUrl,
+    url: p.url,
+  }));
+
+  const showLive = !!params.id && loaded && !error && sharing;
 
   return (
     <ScrollView
@@ -90,19 +193,48 @@ export default function FriendProfileScreen() {
 
       {/* Profile */}
       <View style={styles.profileRow}>
-        <ProfilePic initials={initials} colorIndex={colorIndex} size={71} />
+        {avatarUrl ? (
+          <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+        ) : (
+          <ProfilePic initials={initials} colorIndex={colorIndex} size={71} />
+        )}
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={styles.username}>{username}</Text>
+          <Text style={styles.username} numberOfLines={1}>
+            {username}
+          </Text>
         </View>
       </View>
 
       {/* Playlists */}
       <View style={styles.divider} />
       <Text style={styles.sectionTitle}>Playlists</Text>
-      <TileRow tiles={playlists} />
+      {!params.id ? (
+        <TileRow tiles={playlists} />
+      ) : error ? (
+        <Text style={styles.note}>{error}</Text>
+      ) : !loaded ? null : !sharing ? (
+        <Text style={styles.note}>{name} isn't sharing their activity.</Text>
+      ) : playlistTiles.length === 0 ? (
+        <Text style={styles.note}>No playlists shared yet.</Text>
+      ) : (
+        <LiveRow tiles={playlistTiles} />
+      )}
+
+      {/* Recently Played (real friends only) */}
+      {showLive && (
+        <>
+          <View style={styles.divider} />
+          <Text style={styles.sectionTitle}>Recently Played</Text>
+          {playTiles.length === 0 ? (
+            <Text style={styles.note}>Nothing played recently.</Text>
+          ) : (
+            <LiveRow tiles={playTiles} />
+          )}
+        </>
+      )}
 
       {/* Recent Ratings */}
       <View style={styles.divider} />
@@ -195,5 +327,38 @@ const styles = StyleSheet.create({
   stars: {
     flexDirection: 'row',
     marginTop: 4,
+  },
+  avatar: {
+    width: 71,
+    height: 71,
+    borderRadius: 36,
+    backgroundColor: '#C9E2FF',
+  },
+  //taller than `tile` so the artist line under the title isn't cut off
+  liveTile: {
+    width: 95,
+    height: 160,
+    alignItems: 'center',
+  },
+  tileText: {
+    width: 95,
+    textAlign: 'center',
+  },
+  tileSub: {
+    width: 95,
+    textAlign: 'center',
+    marginTop: 2,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 11,
+    lineHeight: 14,
+    color: '#4491E9',
+  },
+  note: {
+    marginHorizontal: 32,
+    marginTop: 12,
+    marginBottom: 12,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 14,
+    color: '#4491E9',
   },
 });

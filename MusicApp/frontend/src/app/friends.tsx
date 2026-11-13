@@ -93,6 +93,7 @@ const visibleFriends = friends.filter((f) =>
             router.push({
               pathname: '/friend-profile',
               params: {
+                id: f.id,
                 initials: f.displayName.slice(0, 2).toUpperCase(),
                 colorIndex: index,
                 name: f.displayName,
