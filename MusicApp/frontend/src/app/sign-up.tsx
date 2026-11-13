@@ -6,34 +6,11 @@ import {
   TextInput,
   View,
   Image,
-  type StyleProp,
-  type TextInputProps,
-  type ViewStyle,
+  ScrollView,
+  Platform,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useSignUp } from '@clerk/expo';
-
-//note: one labeled input box (style from figma, label + placeholder read the same)
-function Field({
-  label,
-  containerStyle,
-  ...inputProps
-}: { label: string; containerStyle?: StyleProp<ViewStyle> } & TextInputProps) {
-  return (
-    <View style={[styles.field, containerStyle]}>
-      <Text style={styles.label}>{label}</Text>
-      {/* ...inputProps passes along everything Field didn't use itself */}
-      <TextInput
-        style={styles.input}
-        placeholder={label}
-        placeholderTextColor="#CAB2F3"
-        selectionColor="#9267DC"
-        autoCorrect={false}
-        {...inputProps}
-      />
-    </View>
-  );
-}
 
 export default function SignUp() {
   const [firstName, setFirstName] = useState('');
@@ -42,18 +19,29 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const { signUp } = useSignUp();
   const [verificationCode, setVerificationCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  //had to reference the specific TextInput component type to avoid an error 
+  const { signUp } = useSignUp();
+
+  // References for moving between input fields
+  const firstNameRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const lastNameRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
   const codeInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const handleRegister = async () => {
     setErrorMessage('');
 
     // Check that passwords match
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !password || !confirmPassword) {
+      setErrorMessage('Please fill in all fields.');
+      return;
+    }
+
     if (password !== confirmPassword) {
       setErrorMessage('Passwords do not match.');
       return;
@@ -66,10 +54,10 @@ export default function SignUp() {
     }
 
     const { error } = await signUp.password({
-      emailAddress: email,
+      emailAddress: email.trim(),
       password,
-      firstName,
-      lastName,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
     });
 
     if (error) {
@@ -104,6 +92,7 @@ export default function SignUp() {
       return;
     }
 
+    // Send email verification code
     const { error: sendError } =
       await signUp.verifications.sendEmailCode();
 
@@ -113,21 +102,7 @@ export default function SignUp() {
         JSON.stringify(sendError, null, 2)
       );
 
-      const code =
-        'errors' in sendError && Array.isArray(sendError.errors)
-          ? sendError.errors[0]?.code
-          : undefined;
-
-      if (
-        code === 'too_many_requests' ||
-        code === 'verification_code_rate_limit_exceeded' ||
-        code === 'verification_code_too_many_requests'
-      ) {
-        setErrorMessage('Too many attempts. Please try again later.');
-      } else {
-        setErrorMessage('Unable to send verification email. Please try again.');
-      }
-
+      setErrorMessage('Unable to send verification email. Please try again.');
       return;
     }
 
@@ -135,6 +110,8 @@ export default function SignUp() {
   };
 
   const handleVerify = async () => {
+    setErrorMessage('');
+
     const { error } = await signUp.verifications.verifyEmailCode({
       code: verificationCode,
     });
@@ -143,8 +120,10 @@ export default function SignUp() {
     console.log('Missing fields:', signUp.missingFields);
     console.log('Unverified fields:', signUp.unverifiedFields);
 
+
     if (error) {
       console.log('Verification failed:', JSON.stringify(error, null, 2));
+      setErrorMessage('Invalid verification code. Please try again.');
       return;
     }
 
@@ -152,15 +131,58 @@ export default function SignUp() {
 
     if (finalizeError) {
       console.log('Sign-up finalization failed:', JSON.stringify(finalizeError, null, 2));
+      setErrorMessage('Unable to finish creating your account.');
       return;
     }
 
     router.replace('/home');
   };
 
+  // Reusable input field
+  const Field = ({
+    label,
+    value,
+    onChangeText,
+    inputRef,
+    nextRef,
+    ...props
+  }: any) => (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        ref={inputRef}
+        style={styles.input}
+        placeholder={label}
+        placeholderTextColor="#C9ADF5"
+        selectionColor="#9267DC"
+        value={value}
+        onChangeText={(text) => {
+          onChangeText(text);
+          setErrorMessage('');
+        }}
+        autoCorrect={false}
+        onSubmitEditing={() => nextRef?.current?.focus()}
+        blurOnSubmit={false}
+        {...props}
+      />
+    </View>
+  );
+
+  // EMAIL VERIFICATION SCREEN
   if (isVerifying) {
     return (
-      <View style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.verifyContainer}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        automaticallyAdjustKeyboardInsets
+      >
+        <Image
+          source={require('../../assets/images/AmbienceLogoVertical.png')}
+          style={styles.logo}
+        />
+
         <Text style={styles.title}>Verify Email</Text>
 
         <View style={styles.form}>
@@ -201,96 +223,150 @@ export default function SignUp() {
               textContentType="oneTimeCode"
             />
           </View>
+
+          {errorMessage ? (
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          ) : null}
+
           <Pressable style={styles.button} onPress={handleVerify}>
             <Text style={styles.buttonText}>Verify</Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
+  // SIGN UP SCREEN
   return (
-    <View style={styles.container}>
-      <Image source={require("../../assets/images/AmbienceLogoVertical.png")}
+    <ScrollView
+      style={styles.scrollView}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      automaticallyAdjustKeyboardInsets
+    >
+      <Image
+        source={require('../../assets/images/AmbienceLogoVertical.png')}
         style={styles.logo}
       />
+
       <Text style={styles.title}>Sign Up</Text>
 
       <View style={styles.form}>
         <View style={styles.nameRow}>
-          <Field
-            label="First Name"
-            containerStyle={styles.half}
-            value={firstName}
-            onChangeText={setFirstName}
-            autoCapitalize="words"
-            autoComplete="given-name"
-          />
-          <Field
-            label="Last Name"
-            containerStyle={styles.half}
-            value={lastName}
-            onChangeText={setLastName}
-            autoCapitalize="words"
-            autoComplete="family-name"
-          />
+          <View style={styles.half}>
+            <Field
+              label="First Name"
+              value={firstName}
+              onChangeText={setFirstName}
+              inputRef={firstNameRef}
+              nextRef={lastNameRef}
+              autoCapitalize="words"
+              autoComplete="given-name"
+              returnKeyType="next"
+            />
+          </View>
+
+          <View style={styles.half}>
+            <Field
+              label="Last Name"
+              value={lastName}
+              onChangeText={setLastName}
+              inputRef={lastNameRef}
+              nextRef={emailRef}
+              autoCapitalize="words"
+              autoComplete="family-name"
+              returnKeyType="next"
+            />
+          </View>
         </View>
+
         <Field
           label="Email"
           value={email}
           onChangeText={setEmail}
+          inputRef={emailRef}
+          nextRef={passwordRef}
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
+          returnKeyType="next"
         />
+
         <Field
           label="Password"
           value={password}
-          onChangeText={(value) => {
-            setPassword(value);
-            setErrorMessage('');
-          }}
+          onChangeText={setPassword}
+          inputRef={passwordRef}
+          nextRef={confirmRef}
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
+          returnKeyType="next"
         />
-        {errorMessage ? (
-          <Text style={styles.errorText}>{errorMessage}</Text>
-        ) : null}
+
         <Field
           label="Confirm Password"
           value={confirmPassword}
-          onChangeText={(value) => {
-            setConfirmPassword(value);
-            setErrorMessage('');
-          }}
+          onChangeText={setConfirmPassword}
+          inputRef={confirmRef}
           secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
+          returnKeyType="done"
+          onSubmitEditing={handleRegister}
         />
+
+        {errorMessage ? (
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        ) : null}
 
         <View>
           <Pressable
             onPress={handleRegister}
-            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.button,
+              pressed && styles.pressed,
+            ]}
           >
             <Text style={styles.buttonText}>Register</Text>
           </Pressable>
 
-          <Pressable onPress={() => router.navigate('/')} hitSlop={10} style={styles.loginLink}>
-            <Text style={styles.loginLinkText}>Already have an account?</Text>
+          <Pressable
+            onPress={() => router.navigate('/')}
+            hitSlop={10}
+            style={styles.loginLink}
+          >
+            <Text style={styles.loginLinkText}>
+              Already have an account?
+            </Text>
           </Pressable>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scrollView: {
     flex: 1,
+    backgroundColor: '#F8F8FF',
+  },
+
+  container: {
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingVertical: 30,
+    backgroundColor: '#F8F8FF',
+    alignItems: 'center',
+  },
+
+  verifyContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 30,
     backgroundColor: '#F8F8FF',
     alignItems: 'center',
   },
@@ -304,7 +380,12 @@ const styles = StyleSheet.create({
     color: '#9267DC',
   },
 
-  //figma measurements: 320px card, 24px padding, 24px between fields
+  logo: {
+    width: 140,
+    height: 140,
+    resizeMode: 'contain',
+  },
+
   form: {
     width: '100%',
     maxWidth: 320,
@@ -318,22 +399,27 @@ const styles = StyleSheet.create({
     borderColor: '#D9D9D9',
     borderRadius: 8,
   },
+
   field: {
     gap: 8,
+    width: '100%',
   },
-  //first + last name share one row, 12px apart
+
   nameRow: {
     flexDirection: 'row',
     gap: 12,
   },
+
   half: {
     flex: 1,
   },
+
   label: {
     fontFamily: 'Inter_400Regular',
     fontSize: 18,
     color: '#9267DC',
   },
+
   input: {
     width: '100%',
     height: 50,
@@ -354,24 +440,29 @@ const styles = StyleSheet.create({
     backgroundColor: '#9463DC',
     borderRadius: 12,
   },
+
   pressed: {
     opacity: 0.6,
   },
+
   buttonText: {
     fontFamily: 'Inter_400Regular',
     fontSize: 16,
     color: '#F5F5F5',
   },
+
   loginLink: {
     alignSelf: 'center',
     marginTop: 9,
   },
+
   loginLinkText: {
     fontFamily: 'Inter_400Regular',
     fontSize: 14,
     textDecorationLine: 'underline',
     color: '#9267DC',
   },
+
   verificationMessage: {
     fontFamily: 'Inter_400Regular',
     fontSize: 14,
@@ -418,15 +509,11 @@ const styles = StyleSheet.create({
     height: 52,
     opacity: 0.01,
   },
+
   errorText: {
     fontFamily: 'Inter_400Regular',
     fontSize: 13,
     color: '#9267DC',
     marginTop: -12,
-  },
-  logo: {
-    width: 140,
-    height: 140,
-    resizeMode: "contain",
   },
 });
