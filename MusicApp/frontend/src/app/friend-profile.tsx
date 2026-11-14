@@ -249,8 +249,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F8FF',
   },
   container: {
-    //124 to account for the 100px tab bar height
-    paddingBottom: 124,
+    //145 to account for the 100px tab bar height
+    paddingBottom: 145,
   },
 
   //profile pic is 33px below the header + 46px from the left -- estimates from figma
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     gap: 26,
     marginTop: 33,
     marginBottom: 33,
-    paddingLeft: 46,
+    paddingLeft: 34,
   },
   profileText: {
     flex: 1,
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontFamily: 'IntelOneMono',
-    fontSize: 32,
+    fontSize: 30,
     lineHeight: 44,
     color: '#4491E9',
   },
