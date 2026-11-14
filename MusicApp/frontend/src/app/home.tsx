@@ -16,6 +16,7 @@ function timeAgo(iso: string) {
 
 type ActivityCard = {
   key: string;
+  userId?: string;
   initials: string;
   avatarUrl?: string | null;
   name: string;
@@ -41,16 +42,16 @@ const placeholderActivity: ActivityCard[] = [
   {
     key: 'placeholder-0',
     initials: 'GJ',
-    name: 'Friend Name',
-    username: '@username',
+    name: 'Grace Johnson',
+    username: '@gracej',
     action: 'created a playlist',
     title: 'Playlist Title',
   },
   {
     key: 'placeholder-1',
     initials: 'SO',
-    name: 'Friend Name',
-    username: '@username',
+    name: 'Sofia Ong',
+    username: '@sofiao',
     action: 'rated a song',
     title: 'Song Title',
     artist: 'Artist Name',
@@ -61,8 +62,8 @@ const placeholderActivity: ActivityCard[] = [
   {
     key: 'placeholder-2',
     initials: 'EW',
-    name: 'Friend Name',
-    username: '@username',
+    name: 'Emily Walsh',
+    username: '@emilyw',
     action: 'rated a song',
     title: 'Song Title',
     artist: 'Artist Name',
@@ -102,6 +103,7 @@ export default function HomeScreen() {
   // Real friend plays first, then the placeholder cards
   const realActivity: ActivityCard[] = feed.map((f) => ({
     key: `${f.userId}-${f.trackId}`,
+    userId: f.userId,
     initials: f.displayName.slice(0, 2).toUpperCase(),
     avatarUrl: f.avatarUrl,
     name: f.displayName,
@@ -147,25 +149,43 @@ export default function HomeScreen() {
       <Text style={styles.recentActivityTitle}>Recent Activity</Text>
 
       <View style={styles.activityFeed}>
-        {items.map((activity) => (
+        {items.map((activity, index) => (
           <View style={styles.activityItem} key={activity.key}>
             {/* Profile Picture */}
-            <View style={styles.profilePic}>
-              {activity.avatarUrl ? (
-                <Image source={{ uri: activity.avatarUrl }} style={{ width: 49, height: 49, borderRadius: 25 }} />
-              ) : (
-                <Text style={styles.profileInitials}>{activity.initials}</Text>
-              )}
-            </View>
+            <Pressable
+            disabled={!activity.userId} // this disables the pressable for mock data since they don't have a user id
+            onPress={() =>
+              router.push({
+                pathname: '/friend-profile',
+                params: {
+                  id: activity.userId,
+                  initials: activity.initials,
+                  colorIndex: index,
+                  name: activity.name,
+                  username: `@${activity.userId}`,
+                  avatarUrl: activity.avatarUrl ?? '',
+                },
+              })
+            }
+            style={({ pressed }) => pressed && { opacity: 0.7 }}
+            >
+              <View style={styles.profilePic}>
+                {activity.avatarUrl ? (
+                  <Image source={{ uri: activity.avatarUrl }} style={{ width: 49, height: 49, borderRadius: 25 }} />
+                ) : (
+                  <Text style={styles.profileInitials}>{activity.initials}</Text>
+                )}
+              </View>
 
-            {/* Name and Description */}
-            <View style={styles.activityHeader}>
-              <Text style={styles.activityText}>
-                <Text style={styles.friendName}>{activity.name}</Text>{' '}
-                <Text style={styles.activityAction}>{activity.action}</Text>
-              </Text>
-              <Text style={styles.username}>{activity.username}</Text>
-            </View>
+              {/* Name and Description */}
+              <View style={styles.activityHeader}>
+                <Text style={styles.activityText}>
+                  <Text style={styles.friendName}>{activity.name}</Text>{' '}
+                  <Text style={styles.activityAction}>{activity.action}</Text>
+                </Text>
+                <Text style={styles.username}>{activity.username}</Text>
+              </View>
+            </Pressable>
 
             {/* Playlist/Song Image (opens Spotify when there's a link) */}
             <Pressable
