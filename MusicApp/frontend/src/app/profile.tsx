@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontFamily: 'IntelOneMono',
-    fontSize: 32,
+    fontSize: 30,
     lineHeight: 44,
     color: '#4491E9',
   },
