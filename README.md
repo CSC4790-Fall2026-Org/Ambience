@@ -10,6 +10,7 @@ A music and social app built with React Native, Expo, and Next.js.
 ### Backend
 * Next.js
 * TypeScript
+* Supabase
 
 ## Prerequisites
 These should be installed:
@@ -42,7 +43,7 @@ npm install
 ```
 
 ## Running the Application
-Use the main branch, and add MAC address in route.ts.
+Use the main branch.
 
 ### 1. Start the Backend
 
@@ -74,4 +75,6 @@ npm start
 ```
 
 ## Environment Variables
-Create a `.env` file in the backend directory for the Gemini API Key.
+Create a `.env.local` file in the backend directory for the Gemini API Key, Gemini Model, Supabase URL, Supabase Publishable Key, Supabase Service Role Key, Spotify Client ID, and Spotify Client Secret ID
+
+Create a `.env` file in the frontend directory for the Spotify Client ID, Gemini API Key, and Clerk Publishable Key
