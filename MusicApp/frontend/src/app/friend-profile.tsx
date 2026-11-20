@@ -189,7 +189,7 @@ export default function FriendProfileScreen() {
       bounces={false}
       overScrollMode="never"
     >
-      <Header onBack={() => router.navigate('/friends')} />
+      <Header onBack={() => router.back()} />
 
       {/* Profile */}
       <View style={styles.profileRow}>
