@@ -70,6 +70,7 @@ function CustomNavBar({ state, descriptors, navigation }: any) {
 export default function AppTabs() {
   return (
     <Tabs
+      backBehavior="history"
       tabBar={(props) => <CustomNavBar {...props} />}
       screenOptions={{
         headerShown: false,
