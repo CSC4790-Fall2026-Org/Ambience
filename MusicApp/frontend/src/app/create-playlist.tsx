@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Header } from '../components/header';
+import { VibeTuner } from '../components/vibe-tuner';
 import { getApiUrl } from '@/lib/api';
 import { createPlaylistFromSongs } from '@/lib/spotify';
 import { File } from 'expo-file-system';
@@ -120,11 +121,12 @@ export default function HomeScreen() {
     setImageUri(null);
   };
   
-  const analyzePhoto = async () => {
+  const analyzePhoto = async (adjust?: Record<string, string>) => {
     Keyboard.dismiss();
     const text = description.trim();
+    const previous = adjust ? vibe : null; // the result being remixed
   
-    if (!imageUri && !text) {
+    if (!imageUri && !text && !previous) {
       Alert.alert('Add a photo or describe the vibe', 'Take a photo or type a vibe first.');
       return;
     }
@@ -138,6 +140,22 @@ export default function HomeScreen() {
       if (imageUri) formData.append('image', new File(imageUri) as any);
       if (text) formData.append('description', text);
   
+      if (previous && adjust) {
+        formData.append(
+          'previous',
+          JSON.stringify({
+            vibe: previous.vibe,
+            mood: previous.mood,
+            energy: previous.energy,
+            season: previous.season,
+            timeOfDay: previous.timeOfDay,
+            aesthetic: previous.aesthetic,
+            songs: previous.songs,
+          })
+        );
+        formData.append('adjust', JSON.stringify(adjust));
+      }
+  
       const response = await fetch(`${getApiUrl()}/api/analyze`, {
         method: 'POST',
         body: formData,
@@ -149,6 +167,7 @@ export default function HomeScreen() {
       setVibe(data);
     } catch (error: any) {
       console.error('Analysis error:', error);
+      if (previous) setVibe(previous); // a failed remix shouldn't lose your playlist
       Alert.alert(
         'Generation Failed',
         `${error.message}\n\nMake sure the backend is running and your phone is on the same Wi-Fi as your computer.`,
@@ -275,7 +294,7 @@ export default function HomeScreen() {
 
           <Pressable
             accessibilityRole="button"
-            onPress={analyzePhoto}
+            onPress={() => analyzePhoto()}
             disabled={loading}
             style={({ pressed }) => [
               styles.generateButton,
@@ -347,6 +366,11 @@ export default function HomeScreen() {
                   </View>
                 ))}
               </View>
+                <VibeTuner
+                result={vibe || undefined}
+                loading={loading as boolean}
+                onApply={(adjust: Record<string, string>) => analyzePhoto(adjust)}
+                />
               <View style={styles.songsSection}>
                 <Text style={styles.songsTitle}>Songs for your vibe</Text>
                 <Text style={styles.songsSubtitle}>
@@ -441,7 +465,7 @@ const styles = StyleSheet.create({
     marginTop: 7,
     fontFamily: 'Intel One Mono',
     fontStyle: 'normal',
-    fontWeight: 400,
+
     fontSize: 27,
     lineHeight: 36,
     color: '#4491E9',
@@ -520,7 +544,6 @@ const styles = StyleSheet.create({
     fontStyle: 'normal',
     color: '#9267DC',
     fontSize: 20,
-    fontWeight: '700',
     marginBottom: 5,
   },
   photoSubtitle: {
@@ -682,6 +705,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   resultTitle: {
+    fontFamily: 'Intel One Mono',
     color: '#5F55A9',
     fontSize: 22,
     fontWeight: '700',
@@ -701,15 +725,15 @@ const styles = StyleSheet.create({
     minWidth: '30%',
     flexGrow: 1,
   },
-  detailLabel: {
-    fontFamily: 'Intel One Mono',
-    color: '#9267DC',
-    fontSize: 12,
+    detailLabel: {
+    fontFamily: 'IntelOneMono',
+    color: '#A084E8',
+    fontSize: 13,
     fontWeight: '700',
   },
   detailValue: {
-    fontFamily: 'Intel One Mono',
-    color: '#494064',
+    fontFamily: 'IntelOneMono',
+    color: '#000000',
     fontSize: 13,
     marginTop: 3,
   },
