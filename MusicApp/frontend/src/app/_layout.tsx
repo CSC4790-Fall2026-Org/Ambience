@@ -26,6 +26,7 @@ export default function TabLayout() {
     Inter_700Bold,
     //downloaded the font from github + dropped it in assets (LINK: https://github.com/intel/intel-one-mono)
     IntelOneMono: require('../../assets/fonts/IntelOneMono-Regular.ttf'),
+    'IntelOneMono-Bold': require('../../assets/fonts/IntelOneMono-Bold.ttf'),
   });
 
   useEffect(() => {
