@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Header } from '../components/header';
@@ -77,6 +77,9 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedUrl, setSavedUrl] = useState<string | null>(null);
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);;
+  const contentY = useRef(0);
+  const resultY = useRef(0);
 
   const params = useLocalSearchParams<{ vibe?: string; t?: string }>();
 
@@ -87,6 +90,19 @@ export default function HomeScreen() {
         setSavedUrl(null);
       }
     }, [params.vibe, params.t]);
+
+    useEffect(() => {
+      if (!vibe || loading) return;
+    
+      const timer = setTimeout(() => {
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, contentY.current + resultY.current - 125),
+          animated: true,
+        });
+      }, 300);
+    
+      return () => clearTimeout(timer);
+    }, [vibe, loading]);
 
   const takePhoto = async () => {
     try {
@@ -155,7 +171,7 @@ export default function HomeScreen() {
         );
         formData.append('adjust', JSON.stringify(adjust));
       }
-  
+
       const response = await fetch(`${getApiUrl()}/api/analyze`, {
         method: 'POST',
         body: formData,
@@ -204,6 +220,7 @@ export default function HomeScreen() {
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -213,7 +230,12 @@ export default function HomeScreen() {
       >
         <Header />
 
-        <View style={styles.content}>
+        <View
+          style={styles.content}
+          onLayout={(e) => {
+            contentY.current = e.nativeEvent.layout.y;
+          }}
+        >
           <Text style={styles.title}>Create A Playlist</Text>
           <Text style={styles.subtitle}>
             Give us a feeling. We’ll find the songs.
@@ -349,7 +371,12 @@ export default function HomeScreen() {
           )}
 
           {vibe && !loading && (
-            <View style={styles.resultContainer}>
+            <View
+              style={styles.resultContainer}
+              onLayout={(e) => {
+                resultY.current = e.nativeEvent.layout.y;
+              }}
+            >
               <Text style={styles.resultEyebrow}>YOUR VIBE</Text>
               <Text style={styles.resultTitle}>{vibe.vibe}</Text>
               <View style={styles.detailGrid}>
