@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   value: { 
     fontFamily: 'IntelOneMono', 
-    color: '#A98AF1', 
+    color: '#000000', 
     fontSize: 13, 
     flexShrink: 1, 
     marginLeft: 12 
