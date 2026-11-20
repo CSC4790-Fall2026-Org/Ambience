@@ -550,6 +550,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   inputGradient: {
+    fontFamily: 'Intel One Mono',
     height: 150,
     borderRadius: 9,
     borderWidth: 1.2,
@@ -562,6 +563,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   vibeInput: {
+    fontFamily: 'Intel One Mono',
     flex: 1,
     paddingHorizontal: 10,
     paddingTop: 16,
@@ -668,18 +670,19 @@ const styles = StyleSheet.create({
     marginTop: 22,
     padding: 18,
     borderRadius: 18,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '##5F55A9',
     borderWidth: 1,
     borderColor: '#E2D8FF',
   },
   resultEyebrow: {
+    fontFamily: 'Intel One Mono',
     color: '#9267DC',
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 1,
   },
   resultTitle: {
-    color: '#4491E9',
+    color: '#5F55A9',
     fontSize: 22,
     fontWeight: '700',
     marginTop: 6,
@@ -699,11 +702,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   detailLabel: {
+    fontFamily: 'Intel One Mono',
     color: '#9267DC',
     fontSize: 12,
     fontWeight: '700',
   },
   detailValue: {
+    fontFamily: 'Intel One Mono',
     color: '#494064',
     fontSize: 13,
     marginTop: 3,
@@ -712,8 +717,9 @@ const styles = StyleSheet.create({
     marginTop: 15,
   },
   descriptionText: {
+    fontFamily: 'Intel One Mono',
     color: '#514A66',
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
     marginTop: 4,
   },
@@ -724,11 +730,13 @@ const styles = StyleSheet.create({
     borderTopColor: '#EEE8FF',
   },
   songsTitle: {
+    fontFamily: 'Intel One Mono',
     color: '#9267DC',
     fontSize: 17,
     fontWeight: '800',
   },
   songsSubtitle: {
+    fontFamily: 'Intel One Mono',
     color: '#81788F',
     fontSize: 13,
     marginTop: 4,
@@ -751,11 +759,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   songTitle: {
+    fontFamily: 'Intel One Mono',
     color: '#342E44',
     fontSize: 14,
     fontWeight: '700',
   },
   songArtist: {
+    fontFamily: 'Intel One Mono',
     color: '#81788F',
     fontSize: 12,
     marginTop: 2,
@@ -809,6 +819,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   spotifyButtonText: {
+    fontFamily: 'Intel One Mono',
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
