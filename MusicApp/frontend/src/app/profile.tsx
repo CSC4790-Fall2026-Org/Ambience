@@ -61,14 +61,6 @@ const playlists: Tile[] = [
   { gradient: 0 },
 ];
 
-const ratings: Tile[] = [
-  { gradient: 0, stars: 5 },
-  { gradient: 1, stars: 3 },
-  { gradient: 2, stars: 4 },
-  { gradient: 1, stars: 3 },
-  { gradient: 0, stars: 5 },
-];
-
 function TileRow({ tiles }: { tiles: Tile[] }) {
   return (
     <ScrollView
@@ -388,11 +380,6 @@ export default function ProfileScreen() {
       ) : (
         <RecentRow tracks={recent} />
       )}
-
-      {/* Recent Ratings */}
-      <View style={styles.divider} />
-      <Text style={styles.sectionTitle}>Recent Ratings</Text>
-      <TileRow tiles={ratings} />
 
       {/* Triple Dot Action Modal */}
       <Modal
