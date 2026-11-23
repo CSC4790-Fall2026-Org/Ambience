@@ -1,7 +1,6 @@
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 
 import { Header } from '@/components/header';
@@ -15,7 +14,7 @@ const tileGradients = [
   ['#FDE6FF', '#D5A4F2'] as const,
 ];
 
-type Tile = { gradient: number; stars?: number };
+type Tile = { gradient: number; };
 
 //hardcoded/filler data until backend connects
 const playlists: Tile[] = [
@@ -25,15 +24,8 @@ const playlists: Tile[] = [
   { gradient: 1 },
   { gradient: 0 },
 ];
-const ratings: Tile[] = [
-  { gradient: 0, stars: 5 },
-  { gradient: 1, stars: 3 },
-  { gradient: 2, stars: 4 },
-  { gradient: 1, stars: 3 },
-  { gradient: 0, stars: 5 },
-];
 
-//horizontally scrolling row of covers (also made sure stars only show when a tile has a rating)
+//horizontally scrolling row of covers
 function TileRow({ tiles }: { tiles: Tile[] }) {
   return (
     <ScrollView
@@ -53,13 +45,6 @@ function TileRow({ tiles }: { tiles: Tile[] }) {
             />
           </View>
           <Text style={styles.tileTitle}>Title</Text>
-          {tile.stars !== undefined && (
-            <View style={styles.stars}>
-              {Array.from({ length: tile.stars }, (_, i) => (
-                <Ionicons key={i} name="star" size={11} color="#FFDA74" />
-              ))}
-            </View>
-          )}
         </View>
       ))}
     </ScrollView>
@@ -236,10 +221,6 @@ export default function FriendProfileScreen() {
         </>
       )}
 
-      {/* Recent Ratings */}
-      <View style={styles.divider} />
-      <Text style={styles.sectionTitle}>Recent Ratings</Text>
-      <TileRow tiles={ratings} />
     </ScrollView>
   );
 }
@@ -303,19 +284,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   tile: {
-    width: 95,
-    height: 137,
+    width: 110,
+    height: 160,
     alignItems: 'center',
   },
   tileShadow: {
-    width: 95,
-    height: 95,
+    width: 110,
+    height: 110,
     backgroundColor: '#FFFFFF',
     boxShadow: '0 4px 10px rgba(0, 0, 0, 0.12)',
   },
   tileCover: {
-    width: 95,
-    height: 95,
+    width: 110,
+    height: 110,
   },
   tileTitle: {
     marginTop: 12,
@@ -323,10 +304,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 15,
     color: '#1A1A1A',
-  },
-  stars: {
-    flexDirection: 'row',
-    marginTop: 4,
   },
   avatar: {
     width: 71,
@@ -336,16 +313,16 @@ const styles = StyleSheet.create({
   },
   //taller than `tile` so the artist line under the title isn't cut off
   liveTile: {
-    width: 95,
+    width: 110,
     height: 160,
     alignItems: 'center',
   },
   tileText: {
-    width: 95,
+    width: 110,
     textAlign: 'center',
   },
   tileSub: {
-    width: 95,
+    width: 110,
     textAlign: 'center',
     marginTop: 2,
     fontFamily: 'Inter_400Regular',
