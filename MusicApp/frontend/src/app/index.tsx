@@ -104,12 +104,15 @@ export default function LogIn() {
                   >
                   <Text style={styles.signUpText}>Don't have an account yet?</Text>
               </Pressable>
-              {__DEV__ && (
-                <Pressable style={styles.signupButton} onPress={() => router.replace('/home')}>
-                  <Text style={styles.signUpText}>bypass login</Text>
-                </Pressable>
-              )}
           </View>
+           {__DEV__ && (
+            <Pressable
+              style={[styles.signupButton, { position: 'absolute', bottom: 32 }]}
+              onPress={() => router.replace('/home')}
+            >
+              <Text style={styles.signUpText}>bypass login</Text>
+            </Pressable>
+          )}
       </ScrollView>
     )
 }
