@@ -355,9 +355,10 @@ const styles = StyleSheet.create({
 
   container: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     paddingHorizontal: 24,
-    paddingVertical: 30,
+    paddingTop: 60,
+    paddingBottom: 30,
     backgroundColor: '#F8F8FF',
     alignItems: 'center',
   },
@@ -372,7 +373,8 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    marginBottom: 36,
+    marginTop: 12,
+    marginBottom: 12,
     textAlign: 'center',
     fontFamily: 'IntelOneMono',
     fontSize: 36,

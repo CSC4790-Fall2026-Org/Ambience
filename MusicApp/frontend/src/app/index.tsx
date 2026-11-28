@@ -49,7 +49,7 @@ export default function LogIn() {
     return (
       <ScrollView
         style={{ flex: 1, backgroundColor: '#F8F8FF' }}
-        contentContainerStyle={[styles.container, { minHeight: 760 }]}
+        contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         automaticallyAdjustKeyboardInsets
@@ -59,51 +59,59 @@ export default function LogIn() {
         />
         <Text style={styles.loginTitle}>Log in</Text>
           <View style={styles.loginForm}>
+            <View style={styles.field}>
               <Text style={styles.label}>Email</Text>
               <TextInput
-                  style={styles.input}
-                  placeholder="Email"
-                  placeholderTextColor="#C9ADF5"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  value={email}
-                  onChangeText={(value) => {
-                    setEmail(value);
-                    setErrorMessage('');
-                  }}
-                  returnKeyType="next"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  submitBehavior="submit"
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor="#C9ADF5"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={(value) => {
+                  setEmail(value);
+                  setErrorMessage('');
+                }}
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                submitBehavior="submit"
               />
+            </View>
+
+            <View style={styles.field}>
               <Text style={styles.label}>Password</Text>
               <TextInput
-                  style={styles.input}
-                  placeholder="Password"
-                  placeholderTextColor="#C9ADF5"
-                  secureTextEntry
-                  value={password}
-                  onChangeText={(value) => {
-                    setPassword(value);
-                    setErrorMessage('');
-                  }}
-                  returnKeyType="go"
-                  onSubmitEditing={handleSignIn}
+                style={styles.input}
+                placeholder="Password"
+                placeholderTextColor="#C9ADF5"
+                secureTextEntry
+                value={password}
+                onChangeText={(value) => {
+                  setPassword(value);
+                  setErrorMessage('');
+                }}
+                returnKeyType="go"
+                onSubmitEditing={handleSignIn}
               />
-              {errorMessage ? (
-                <Text style={styles.errorText}>{errorMessage}</Text>
-              ) : null}
-              <Pressable
-                  style={styles.signInButton}
-                  onPress={handleSignIn}
-                  >
-                  <Text style={styles.signInText}>Sign In</Text>
+            </View>
+
+            {errorMessage ? (
+              <Text style={styles.errorText}>{errorMessage}</Text>
+            ) : null}
+
+            <View>
+              <Pressable style={styles.signInButton} onPress={handleSignIn}>
+                <Text style={styles.signInText}>Sign In</Text>
               </Pressable>
+
               <Pressable
-                  style={styles.signupButton}
-                  onPress={() => router.push('/sign-up')}
-                  >
-                  <Text style={styles.signUpText}>Don't have an account yet?</Text>
+                style={styles.signupLink}
+                hitSlop={10}
+                onPress={() => router.push('/sign-up')}
+              >
+                <Text style={styles.signUpText}>Don't have an account yet?</Text>
               </Pressable>
+            </View>
           </View>
            {__DEV__ && (
             <Pressable
@@ -119,61 +127,45 @@ export default function LogIn() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
+    justifyContent: 'flex-start',
+    paddingHorizontal: 24,
+    paddingTop: 60,
+    paddingBottom: 30,
     backgroundColor: '#F8F8FF',
     alignItems: 'center',
   },
   loginTitle: {
-    position: "absolute",
-    width: 186,
-    height: 65,
-    left: 108,
-    top: 220,
-    fontFamily: "Intel One Mono",
-    fontWeight: "400",
+    marginTop: 64,
+    marginBottom: 12,
+    textAlign: 'center',
+    fontFamily: 'IntelOneMono',
     fontSize: 36,
     lineHeight: 50,
-    textAlign: "center",
-    color: "#9267DC",
+    color: '#9267DC',
   },
-
   loginForm: {
-    boxSizing: "border-box",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-start",
-    padding: 24,
+    width: '100%',
+    maxWidth: 320,
+    alignSelf: 'center',
     gap: 24,
-    position: "absolute",
-    width: 320,
-    minWidth: 320,
-    height: 390,
-    left: 41,
-    top: 290,
-    backgroundColor: "#E7E6FF",
+    paddingTop: 24,
+    paddingHorizontal: 24,
+    paddingBottom: 14,
+    backgroundColor: '#E7E6FF',
     borderWidth: 1,
-    borderColor: "#D9D9D9",
+    borderColor: '#D9D9D9',
     borderRadius: 8,
   },
 
-  loginSignup: {
-    position: "absolute",
-    width: 218,
-    height: 22,
-    left: 92,
-    top: 566,
-    fontFamily: "Inter",
-    fontWeight: "400",
-    fontSize: 12,
-    lineHeight: 15,
-    textAlign: "center",
-    textDecorationLine: "underline",
-    color: "#9267DC",
-  },
   label: {
     fontFamily: "Inter",
     fontSize: 18,
     color: "#9267DC",
+  },
+  field: {
+    gap: 8,
+    width: '100%',
   },
   input: {
     width: "100%",
@@ -194,16 +186,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 10,
   },
   signInText: {
     fontFamily: "Inter",
     fontSize: 16,
-    color: "#FFFFFF",
+    color: "#F5F5F5",
   },
   signupButton: {
-  width: "100%",
-  alignItems: "center",
+    width: "100%",
+    alignItems: "center",
+  },
+  signupLink: {
+    alignSelf: 'center',
+    marginTop: 9,
   },
   signUpText: {
     fontFamily: "Inter",
@@ -214,14 +209,13 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontFamily: 'Inter',
-    fontSize: 12,
+    fontSize: 13,
     color: '#9267DC',
     marginTop: -12,
   },
   logo: {
-    width: 200,
-    height: 210,
+    width: 140,
+    height: 140,
     resizeMode: "contain",
-    paddingTop: 70,
   },
 });
