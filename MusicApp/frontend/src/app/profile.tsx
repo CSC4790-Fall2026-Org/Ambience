@@ -634,4 +634,9 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     fontSize: 14,
   },
+  stars: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
 });

@@ -10,7 +10,7 @@ type Result = {
   aesthetic: string;
 };
 
-// To add another slider, add a line here (and its key to ADJUST_KEYS in the backend route)
+
 const SLIDERS = [
   { key: 'energy', label: 'Energy', steps: ['low', 'medium', 'high'] },
   { key: 'mood', label: 'Mood', steps: ['melancholy', 'calm', 'content', 'upbeat', 'euphoric'] },
