@@ -61,14 +61,6 @@ const playlists: Tile[] = [
   { gradient: 0 },
 ];
 
-const ratings: Tile[] = [
-  { gradient: 0, stars: 5 },
-  { gradient: 1, stars: 3 },
-  { gradient: 2, stars: 4 },
-  { gradient: 1, stars: 3 },
-  { gradient: 0, stars: 5 },
-];
-
 function TileRow({ tiles }: { tiles: Tile[] }) {
   return (
     <ScrollView
@@ -527,23 +519,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   tile: {
-    width: 95,
-    height: 137,
+    width: 110,
+    height: 160,
     alignItems: 'center',
   },
   recentTile: {
-    width: 95,
+    width: 110,
     height: 160,
     alignItems: 'center',
   },
   tileShadow: {
-    width: 95,
-    height: 95,
+    width: 110,
+    height: 110,
     backgroundColor: '#FFFFFF',
   },
   tileCover: {
-    width: 95,
-    height: 95,
+    width: 110,
+    height: 110,
   },
   tileTitle: {
     marginTop: 12,
@@ -552,9 +544,9 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     color: '#1A1A1A',
   },
-  tileText: { width: 95, textAlign: 'center' },
+  tileText: { width: 110, textAlign: 'center' },
     recentArtist: {
-      width: 95,
+      width: 110,
       textAlign: 'center',
       marginTop: 2,
       fontFamily: 'Inter_400Regular',
@@ -570,10 +562,6 @@ const styles = StyleSheet.create({
       fontSize: 13,
       color: '#4491E9',
     },
-  stars: {
-    flexDirection: 'row',
-    marginTop: 4,
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
