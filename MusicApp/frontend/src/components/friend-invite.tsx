@@ -100,19 +100,50 @@ export function FriendInvite({ onFriendAdded }: { onFriendAdded?: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  card: { margin: 24, padding: 20, borderRadius: 16, backgroundColor: '#E7E6FF', gap: 12 },
-  label: { fontFamily: 'Inter_400Regular', fontSize: 14, color: '#9267DC' },
-  code: { fontFamily: 'IntelOneMono', fontSize: 32, letterSpacing: 4, color: '#4491E9' },
-  button: { height: 44, borderRadius: 12, backgroundColor: '#9463DC', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  addButton: { marginLeft: 8 },
-  buttonText: { color: '#fff', fontFamily: 'Inter_400Regular', fontSize: 15, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: '#494064', flex: 1, paddingRight: 12 },
-  input: { flex: 1, height: 44, borderWidth: 1.5, borderColor: '#9860FF', borderRadius: 12, paddingHorizontal: 12, backgroundColor: '#F0EDFF', color: '#6E43B5' },
-  friendRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 36, height: 36, borderRadius: 18 },
-  avatarFallback: { backgroundColor: '#DCE6FF', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
-  friendName: { fontFamily: 'Inter_400Regular', fontSize: 15, color: '#1A1A1A' },
-  note: { margin: 24, color: '#4491E9', fontFamily: 'Inter_400Regular' },
+  card: { 
+    margin: 24, padding: 20, borderRadius: 16, backgroundColor: '#E7E6FF', gap: 12 
+  },
+  label: { 
+    fontWeight: '400',
+    fontFamily: 'Intel One Mono', fontSize: 14, color: '#9267DC' 
+  },
+  code: { 
+    fontFamily: 'Intel One Mono', fontSize: 32, letterSpacing: 4, color: '#4491E9' 
+  },
+  button: { 
+    fontFamily: 'Intel One Mono', height: 44, borderRadius: 12, backgroundColor: '#9463DC', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 
+  },
+  addButton: { 
+    fontFamily: 'Intel One Mono', marginLeft: 8 
+  },
+  buttonText: { 
+    color: '#fff', fontFamily: 'Intel One Mono', fontSize: 15, fontWeight: '400' 
+  },
+  row: { 
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' 
+  },
+  rowText: { 
+     fontSize: 14, color: '#494064', flex: 1, paddingRight: 12 
+  },
+  input: { 
+    fontFamily: 'Intel One Mono', flex: 1, height: 44, borderWidth: 1.5, borderColor: '#9860FF', borderRadius: 12, paddingHorizontal: 12, backgroundColor: '#F0EDFF', color: '#6E43B5' 
+  },
+  friendRow: { 
+    flexDirection: 'row', alignItems: 'center', gap: 12 
+  },
+  avatar: { 
+    width: 36, height: 36, borderRadius: 18 
+  },
+  avatarFallback: { 
+    backgroundColor: '#DCE6FF', alignItems: 'center', justifyContent: 'center' 
+  },
+  avatarText: { 
+    fontSize: 13, fontWeight: '700', color: '#1A1A1A' 
+  },
+  friendName: { 
+    fontFamily: 'Intel One Mono', fontWeight: '700', fontSize: 15, color: '#1A1A1A' 
+  },
+  note: { 
+    margin: 24, color: '#4491E9', fontFamily: 'Intel One Mono',
+  },
 });

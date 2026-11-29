@@ -188,7 +188,8 @@ const styles = StyleSheet.create({
     height: '100%',
     padding: 0,
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '400',
+    fontFamily: 'Intel One Mono',
     color: '#9267DC',
   },
 
@@ -207,13 +208,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   friendName: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Intel One Mono',
+    fontWeight: '700',
     fontSize: 18,
     lineHeight: 22,
     color: '#1A1A1A',
   },
   username: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Intel One Mono',
     fontSize: 12,
     lineHeight: 15,
     color: '#5D5D5D',
@@ -227,7 +229,8 @@ const styles = StyleSheet.create({
   emptyText: {
     marginHorizontal: 29,
     marginTop: 12,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: 'Intel One Mono',
+    fontWeight: '400',
     fontSize: 14,
     color: '#4491E9',
   },
