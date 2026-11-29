@@ -389,11 +389,6 @@ export default function ProfileScreen() {
         <RecentRow tracks={recent} />
       )}
 
-      {/* Recent Ratings */}
-      <View style={styles.divider} />
-      <Text style={styles.sectionTitle}>Recent Ratings</Text>
-      <TileRow tiles={ratings} />
-
       {/* Triple Dot Action Modal */}
       <Modal
         visible={menuVisible}

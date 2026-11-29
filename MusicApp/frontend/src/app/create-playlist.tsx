@@ -492,7 +492,6 @@ const styles = StyleSheet.create({
     marginTop: 7,
     fontFamily: 'Intel One Mono',
     fontStyle: 'normal',
-
     fontSize: 27,
     lineHeight: 36,
     color: '#4491E9',

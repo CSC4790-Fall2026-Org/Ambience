@@ -235,11 +235,6 @@ export default function FriendProfileScreen() {
           )}
         </>
       )}
-
-      {/* Recent Ratings */}
-      <View style={styles.divider} />
-      <Text style={styles.sectionTitle}>Recent Ratings</Text>
-      <TileRow tiles={ratings} />
     </ScrollView>
   );
 }
