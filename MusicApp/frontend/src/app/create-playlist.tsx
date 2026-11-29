@@ -10,6 +10,8 @@ import { File } from 'expo-file-system';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   Image,
   Keyboard,
   Platform,
@@ -69,6 +71,17 @@ function CameraIcon() {
   );
 }
 
+const pulse = (v: Animated.Value) => {
+  v.stopAnimation();
+  v.setValue(0);
+  Animated.sequence([
+    Animated.timing(v, { toValue: 1, duration: 350, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+    Animated.timing(v, { toValue: 0.3, duration: 300, useNativeDriver: false }),
+    Animated.timing(v, { toValue: 1, duration: 350, useNativeDriver: false }),
+    Animated.timing(v, { toValue: 0, duration: 800, useNativeDriver: false }),
+  ]).start();
+};
+
 export default function HomeScreen() {
   const router = useRouter();
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -80,6 +93,7 @@ export default function HomeScreen() {
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);;
   const contentY = useRef(0);
   const resultY = useRef(0);
+  const resultGlow = useRef(new Animated.Value(0)).current;
 
   const params = useLocalSearchParams<{ vibe?: string; t?: string }>();
 
@@ -88,17 +102,19 @@ export default function HomeScreen() {
         setDescription(params.vibe);
         setVibe(null);
         setSavedUrl(null);
+    
       }
     }, [params.vibe, params.t]);
 
     useEffect(() => {
       if (!vibe || loading) return;
-    
+
       const timer = setTimeout(() => {
         scrollRef.current?.scrollTo({
           y: Math.max(0, contentY.current + resultY.current - 125),
           animated: true,
         });
+        pulse(resultGlow);
       }, 300);
     
       return () => clearTimeout(timer);
@@ -371,12 +387,20 @@ export default function HomeScreen() {
           )}
 
           {vibe && !loading && (
-            <View
-              style={styles.resultContainer}
-              onLayout={(e) => {
-                resultY.current = e.nativeEvent.layout.y;
-              }}
-            >
+            <Animated.View
+            style={[
+              styles.resultContainer,
+              {
+                shadowColor: '#9267DC',
+                shadowOffset: { width: 0, height: 0 },
+                shadowOpacity: resultGlow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] }),
+                shadowRadius: resultGlow.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }),
+              },
+            ]}
+            onLayout={(e) => {
+              resultY.current = e.nativeEvent.layout.y;
+            }}
+          >
               <Text style={styles.resultEyebrow}>YOUR VIBE</Text>
               <Text style={styles.resultTitle}>{vibe.vibe}</Text>
               <View style={styles.detailGrid}>
@@ -434,12 +458,15 @@ export default function HomeScreen() {
                   )}
                 </Pressable>
               </View>
-            </View>
+              <Animated.View pointerEvents="none" style={[styles.glowRingCard, { opacity: resultGlow }]} />
+              
+            </Animated.View>
           )}
         </View>
       </ScrollView>
 
     </View>
+    
   );
 }
 
@@ -715,13 +742,22 @@ const styles = StyleSheet.create({
     color: '#9267DC',
     fontSize: 14,
   },
+  glowRingCard: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 18,
+    borderWidth: 2.5,
+    borderColor: '#9267DC',
+  },
   resultContainer: {
     marginTop: 22,
     padding: 18,
     borderRadius: 18,
-    backgroundColor: '##5F55A9',
     borderWidth: 1,
-    borderColor: '#E2D8FF',
+    borderColor: '#FFFFFF',
   },
   resultEyebrow: {
     fontFamily: 'Intel One Mono',
@@ -752,13 +788,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
     detailLabel: {
-    fontFamily: 'IntelOneMono',
+    fontFamily: 'Intel One Mono',
     color: '#A084E8',
     fontSize: 13,
     fontWeight: '700',
   },
   detailValue: {
-    fontFamily: 'IntelOneMono',
+    fontFamily: 'Intel One Mono',
     color: '#000000',
     fontSize: 13,
     marginTop: 3,
