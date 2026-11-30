@@ -7,12 +7,6 @@ import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
 import { getFeed, type Friend } from '../lib/social';
 
-//hardcoded/filler data until the backend is connected
-const placeholderFriends = [
-  'GJ', 'SO', 'EW', 'JD', 'TS', 'HS',
-  'OR', 'SC', 'KH', 'JS', 'SV', 'CE',
-  'JS', 'OP', 'BS', 'EB', 'AJ', 'AC',
-];
 
 export default function FriendsScreen() {
   const [search, setSearch] = useState('');
@@ -113,32 +107,6 @@ const visibleFriends = friends.filter((f) =>
           </View>
         </Pressable>
       ))}
-            {/* Placeholder friends (filler) */}
-            {search.trim() === '' &&
-              placeholderFriends.map((initials, index) => (
-                <Pressable
-                  key={`placeholder-${index}`}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/friend-profile',
-                      params: {
-                        initials,
-                        colorIndex: index,
-                        name: 'Friend Name',
-                        username: '@username',
-                      },
-                    })
-                  }
-                  style={({ pressed }) => [styles.friendRow, pressed && styles.pressed]}
-                >
-                  <ProfilePic initials={initials} colorIndex={index} />
-
-                  <View style={styles.friendInfo}>
-                    <Text style={styles.friendName}>Friend Name</Text>
-                    <Text style={styles.username}>@username</Text>
-                  </View>
-                </Pressable>
-              ))}
     </ScrollView>
   );
 }
@@ -151,7 +119,6 @@ const styles = StyleSheet.create({
     //124 to clear the 100px tab bar
     paddingBottom: 124,
   },
-
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -169,7 +136,6 @@ const styles = StyleSheet.create({
     color: '#4491E9',
     marginTop: 15,
   },
-
   searchField: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -192,7 +158,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Intel One Mono',
     color: '#9267DC',
   },
-
   //the 64px profile pics repeat every 89px so each row adds 12.5px above and below
   friendRow: {
     flexDirection: 'row',
