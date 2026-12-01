@@ -71,6 +71,7 @@ function CameraIcon() {
   );
 }
 
+//for the glow effect on the result card
 const pulse = (v: Animated.Value) => {
   v.stopAnimation();
   v.setValue(0);
@@ -79,6 +80,16 @@ const pulse = (v: Animated.Value) => {
     Animated.timing(v, { toValue: 0.3, duration: 300, useNativeDriver: false }),
     Animated.timing(v, { toValue: 1, duration: 350, useNativeDriver: false }),
     Animated.timing(v, { toValue: 0, duration: 800, useNativeDriver: false }),
+  ]).start();
+};
+
+//for the glow effect on the input box
+const fadePulse = (v: Animated.Value) => {
+  v.stopAnimation();
+  v.setValue(0);
+  Animated.sequence([
+    Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+    Animated.timing(v, { toValue: 0, duration: 1000, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
   ]).start();
 };
 
@@ -94,6 +105,7 @@ export default function HomeScreen() {
   const contentY = useRef(0);
   const resultY = useRef(0);
   const resultGlow = useRef(new Animated.Value(0)).current;
+  const inputGlow = useRef(new Animated.Value(0)).current;
 
   const params = useLocalSearchParams<{ vibe?: string; t?: string }>();
 
@@ -102,7 +114,7 @@ export default function HomeScreen() {
         setDescription(params.vibe);
         setVibe(null);
         setSavedUrl(null);
-    
+        fadePulse(inputGlow);
       }
     }, [params.vibe, params.t]);
 
@@ -309,26 +321,37 @@ export default function HomeScreen() {
             <View style={styles.orLine} />
           </View>
 
-          <LinearGradient
-            colors={['#E5EDFF', '#F0E4FF']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.inputGradient}
+          <Animated.View
+            style={[
+              styles.inputGlowWrap,
+              {
+                shadowOpacity: inputGlow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.85] }),
+                shadowRadius: inputGlow.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }),
+              },
+            ]}
           >
-            <TextInput
-              value={description}
-              onChangeText={setDescription}
-              placeholder="Describe the vibe..."
-              placeholderTextColor="#9467D7"
-              multiline
-              maxLength={500}
-              returnKeyType="done"
-              submitBehavior="blurAndSubmit"
-              textAlignVertical="center"
-              style={styles.vibeInput}
-              accessibilityLabel="Describe the vibe"
-            />
-          </LinearGradient>
+            <LinearGradient
+              colors={['#E5EDFF', '#F0E4FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.inputGradient}
+            >
+              <TextInput
+                value={description}
+                onChangeText={setDescription}
+                placeholder="Describe the vibe..."
+                placeholderTextColor="#9467D7"
+                multiline
+                maxLength={500}
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
+                textAlignVertical="center"
+                style={styles.vibeInput}
+                accessibilityLabel="Describe the vibe"
+              />
+            </LinearGradient>
+            <Animated.View pointerEvents="none" style={[styles.inputGlowRing, { opacity: inputGlow }]} />
+          </Animated.View>
 
           <Pressable
             accessibilityRole="button"
@@ -360,7 +383,10 @@ export default function HomeScreen() {
               <Pressable
                 key={item}
                 accessibilityRole="button"
-                onPress={() => setDescription(item)}
+                onPress={() => {
+                  setDescription(item);
+                  fadePulse(inputGlow);
+                }}
                 style={({ pressed }) => [
                   styles.suggestion,
                   pressed && styles.pressed,
@@ -459,7 +485,6 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
               <Animated.View pointerEvents="none" style={[styles.glowRingCard, { opacity: resultGlow }]} />
-              
             </Animated.View>
           )}
         </View>
@@ -624,6 +649,22 @@ const styles = StyleSheet.create({
   orText: {
     color: '#4491E9',
     fontSize: 18,
+  },
+  inputGlowWrap: {
+    borderRadius: 9,
+    backgroundColor: '#F8F8FF',
+    shadowColor: '#9267DC',
+    shadowOffset: { width: 0, height: 0 },
+  },
+  inputGlowRing: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: '#6477FF',
   },
   inputGradient: {
     fontFamily: 'Intel One Mono',
