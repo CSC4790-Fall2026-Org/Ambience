@@ -4,7 +4,6 @@ import { requireUser } from "@/lib/social-auth";
 
 export const dynamic = "force-dynamic";
 
-//friends and their recent plays
 export async function GET(request: NextRequest) {
   try {
     const user = await requireUser(request);
@@ -17,7 +16,7 @@ export async function GET(request: NextRequest) {
     if (lErr) throw lErr;
 
     const ids = (links ?? []).map((l) => l.friend_id);
-    if (!ids.length) return NextResponse.json({ friends: [], items: [] });
+    if (!ids.length) return NextResponse.json({ friends: [], items: [], playlists: [] });
 
     const { data: profiles, error: pErr } = await supabase
       .from("profiles")
@@ -28,22 +27,36 @@ export async function GET(request: NextRequest) {
     const byId = new Map((profiles ?? []).map((p) => [p.spotify_id, p]));
     const sharingIds = (profiles ?? []).filter((p) => p.share_activity).map((p) => p.spotify_id);
 
-    let items: any[] = [];
+    const items: any[] = [];
+    const playlists: any[] = [];
+
     if (sharingIds.length) {
-      const { data: plays, error } = await supabase
-        .from("shared_plays")
-        .select("*")
-        .in("user_id", sharingIds)
-        .order("played_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
+      const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+
+      const [playsRes, listsRes] = await Promise.all([
+        supabase
+          .from("shared_plays")
+          .select("*")
+          .in("user_id", sharingIds)
+          .order("played_at", { ascending: false })
+          .limit(100),
+        supabase
+          .from("shared_playlists")
+          .select("*")
+          .in("user_id", sharingIds)
+          .gt("updated_at", cutoff)
+          .order("updated_at", { ascending: false })
+          .limit(50),
+      ]);
+      if (playsRes.error) throw playsRes.error;
+      if (listsRes.error) throw listsRes.error;
 
       // At most 3 recent songs per friend so one person can't fill the feed
-      const perUser = new Map<string, number>();
-      for (const p of plays ?? []) {
-        const n = perUser.get(p.user_id) ?? 0;
+      const playCount = new Map<string, number>();
+      for (const p of playsRes.data ?? []) {
+        const n = playCount.get(p.user_id) ?? 0;
         if (n >= 3) continue;
-        perUser.set(p.user_id, n + 1);
+        playCount.set(p.user_id, n + 1);
         const prof = byId.get(p.user_id);
         items.push({
           userId: p.user_id,
@@ -57,7 +70,25 @@ export async function GET(request: NextRequest) {
           playedAt: p.played_at,
         });
       }
-      items = items.slice(0, 30);
+
+      // At most 2 recently added playlists per friend
+      const listCount = new Map<string, number>();
+      for (const p of listsRes.data ?? []) {
+        const n = listCount.get(p.user_id) ?? 0;
+        if (n >= 2) continue;
+        listCount.set(p.user_id, n + 1);
+        const prof = byId.get(p.user_id);
+        playlists.push({
+          userId: p.user_id,
+          displayName: prof?.display_name ?? "Friend",
+          avatarUrl: prof?.avatar_url ?? null,
+          playlistId: p.playlist_id,
+          name: p.name,
+          url: p.url,
+          imageUrl: p.image_url,
+          addedAt: p.updated_at,
+        });
+      }
     }
 
     return NextResponse.json({
@@ -66,7 +97,8 @@ export async function GET(request: NextRequest) {
         displayName: p.display_name,
         avatarUrl: p.avatar_url,
       })),
-      items,
+      items: items.slice(0, 30),
+      playlists: playlists.slice(0, 20),
     });
   } catch (e: any) {
     console.error("social/feed:", e);

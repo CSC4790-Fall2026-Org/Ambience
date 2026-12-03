@@ -35,6 +35,17 @@ export type FeedItem = {
   playedAt: string;
 };
 
+export type PlaylistFeedItem = {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  playlistId: string;
+  name: string;
+  url: string | null;
+  imageUrl: string | null;
+  addedAt: string;
+};
+
 async function api(path: string, init: RequestInit = {}) {
   const token = await getValidToken();
   if (!token) throw new Error('Connect Spotify first.');
@@ -60,7 +71,8 @@ export const setSharing = (shareActivity: boolean) =>
 export const addFriend = (code: string): Promise<{ friend: Friend }> =>
   api('/friends', { method: 'POST', body: JSON.stringify({ code }) });
 
-export const getFeed = (): Promise<{ friends: Friend[]; items: FeedItem[] }> => api('/feed');
+export const getFeed = (): Promise<{ friends: Friend[]; items: FeedItem[]; playlists: PlaylistFeedItem[] }> =>
+  api('/feed');
 
 // Publishes my recent plays and playlists for friends
 export async function syncMyPlays() {
