@@ -52,6 +52,14 @@ export async function POST(request: NextRequest) {
         // Publish playlists too. Only touched when the app sent a list, so a failed
     // playlist fetch on the phone never wipes what's already shared.
     if (Array.isArray(body.playlists)) {
+      // A user's very first sync backdates their existing playlists so they
+      // don't all show up as "just added". Only later ones count as new.
+      const { count } = await supabase
+        .from("shared_playlists")
+        .select("playlist_id", { count: "exact", head: true })
+        .eq("user_id", user.id);
+      const firstSync = (count ?? 0) === 0;
+
       const plRows = body.playlists
         .slice(0, 30)
         .map((p: any, i: number) => {
@@ -64,6 +72,7 @@ export async function POST(request: NextRequest) {
             url: url.startsWith("https://open.spotify.com/") ? url : null,
             image_url: imageUrl.startsWith("https://") ? imageUrl : null,
             position: i,
+            ...(firstSync ? { updated_at: "2000-01-01T00:00:00Z" } : {}),
           };
         })
         .filter((r: any) => /^[A-Za-z0-9]+$/.test(r.playlist_id) && r.name);

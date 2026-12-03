@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Header } from '@/components/header';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { getFeed, syncMyPlays, type FeedItem } from '../lib/social';
+import { getFeed, syncMyPlays, type FeedItem, type PlaylistFeedItem } from '../lib/social';
 
 function timeAgo(iso: string) {
   const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -26,7 +26,8 @@ type ActivityCard = {
   artist?: string;
   imageUrl?: string | null;
   url?: string | null;
-  type?: 'song' | 'play';
+  type?: 'song' | 'play' | 'playlist';
+  at?: number;
   rating?: number;
   reactions?: string[];
 };
@@ -38,52 +39,22 @@ const vibeSuggestions = [
   { label: 'motivational, fun\nplaylist for going\non a hike', vibe: 'motivational, fun playlist for going on a hike' },
 ];
 
-const placeholderActivity: ActivityCard[] = [
-  {
-    key: 'placeholder-0',
-    initials: 'GJ',
-    name: 'Grace Johnson',
-    username: '@gracej',
-    action: 'created a playlist',
-    title: 'Playlist Title',
-  },
-  {
-    key: 'placeholder-1',
-    initials: 'SO',
-    name: 'Sofia Ong',
-    username: '@sofiao',
-    action: 'rated a song',
-    title: 'Song Title',
-    artist: 'Artist Name',
-    type: 'song',
-    rating: 5,
-    reactions: ['❤️', '👍', '🔥', '💃', '👎'],
-  },
-  {
-    key: 'placeholder-2',
-    initials: 'EW',
-    name: 'Emily Walsh',
-    username: '@emilyw',
-    action: 'rated a song',
-    title: 'Song Title',
-    artist: 'Artist Name',
-    type: 'song',
-    rating: 3,
-    reactions: ['❤️', '👍', '🔥', '💃', '👎'],
-  },
-];
 
 export default function HomeScreen() {
   const router = useRouter();
   const [feed, setFeed] = useState<FeedItem[]>([]);
+  const [playlistFeed, setPlaylistFeed] = useState<PlaylistFeedItem[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       (async () => {
         try {
-          const { items } = await getFeed();
-          if (!cancelled) setFeed(items);
+          const { items, playlists } = await getFeed();
+          if (!cancelled) {
+            setFeed(items);
+            setPlaylistFeed(playlists ?? []);
+          }
         } catch (e) {
           console.log('Friend feed unavailable:', e);
         }
@@ -101,9 +72,8 @@ export default function HomeScreen() {
   );
 
   // Real friend plays first, then the placeholder cards
-  const realActivity: ActivityCard[] = feed.map((f) => ({
+  const playCards: ActivityCard[] = feed.map((f) => ({
     key: `${f.userId}-${f.trackId}`,
-    userId: f.userId,
     initials: f.displayName.slice(0, 2).toUpperCase(),
     avatarUrl: f.avatarUrl,
     name: f.displayName,
@@ -114,8 +84,26 @@ export default function HomeScreen() {
     imageUrl: f.imageUrl,
     url: f.url,
     type: 'play',
+    at: new Date(f.playedAt).getTime(),
   }));
-  const items = [...realActivity, ...placeholderActivity];
+
+  const playlistCards: ActivityCard[] = playlistFeed.map((p) => ({
+    key: `pl-${p.userId}-${p.playlistId}`,
+    initials: p.displayName.slice(0, 2).toUpperCase(),
+    avatarUrl: p.avatarUrl,
+    name: p.displayName,
+    username: timeAgo(p.addedAt),
+    action: 'added a playlist',
+    title: p.name,
+    imageUrl: p.imageUrl,
+    url: p.url,
+    type: 'playlist',
+    at: new Date(p.addedAt).getTime(),
+  }));
+
+  // Newest first, then the placeholder cards
+  const realActivity = [...playCards, ...playlistCards].sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+  const items = [...realActivity];
 
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
