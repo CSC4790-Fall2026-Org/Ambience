@@ -98,8 +98,16 @@ Steps:
 1. In "reasoning", write 2-3 sentences of concrete observations (colors, setting, lighting,
    activity, or key words from the user) that justify the vibe.
 2. Describe the vibe, mood, energy, season, time of day, and aesthetic.
-3. Choose exactly 10 REAL songs by REAL artists. Only include songs you are confident exist.
-   Use at most 2 songs per artist.
+3. Choose 10 REAL songs by REAL artists, with this mix:
+   - About 3 or 4 well-known songs: widely recognized hits that fit the vibe perfectly.
+   - About 3 or 5 lesser-known songs: album tracks, b-sides, or songs by smaller and
+     independent artists who aren't mainstream names.
+   - The rest in between: songs that fans of the genre know but that were never huge hits.
+   Order matters: mix the popular and lesser-known songs together.
+   Use a variety of artists and eras, and at most 2 songs per artist.
+   Every song must be a real released track that you are certain exists with that exact
+   title and artist. If you're not sure a deeper cut exists, replace it with one you are
+   sure about. Never invent a song to seem more obscure.
 
 Format example only. Do not reuse these songs, and your list must have 10:
 {"reasoning":"Fog, still water and muted greens suggest a quiet, solitary morning.",
