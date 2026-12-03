@@ -137,6 +137,11 @@ export default function HomeScreen() {
       <Text style={styles.recentActivityTitle}>Recent Activity</Text>
 
       <View style={styles.activityFeed}>
+      {items.length === 0 && (
+        <Text style={styles.emptyNote}>
+          Nothing here yet. Add friends from the Friends tab to see what they're playing.
+        </Text>
+      )}
         {items.map((activity, index) => (
           <View style={styles.activityItem} key={activity.key}>
             {/* Profile Picture */}
@@ -297,16 +302,18 @@ const styles = StyleSheet.create({
     color: '#5D5D5D',
   },
   friendName: {
+    fontFamily: 'Intel One Mono',
     fontWeight: '700',
     color: '#1A1A1A',
   },
   activityAction: {
+    fontFamily: 'Intel One Mono',
     fontWeight: '400',
     color: '#5D5D5D',
   },
   username: {
     marginTop: 1,
-    fontFamily: 'Inter',
+    fontFamily: 'Intel One Mono',
     fontSize: 13,
     lineHeight: 15,
     color: '#5D5D5D',
@@ -335,7 +342,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   artistName: {
-    fontFamily: 'Inter',
+    fontFamily: 'Intel One Mono',
     fontSize: 16,
     color: '#5D5D5D',
     marginLeft: 25,
