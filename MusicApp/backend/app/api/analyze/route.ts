@@ -4,7 +4,14 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+// Primary model first, then any fallbacks from GEMINI_FALLBACK_MODELS (comma-separated)
+const MODELS = [
+  process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+  ...(process.env.GEMINI_FALLBACK_MODELS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+];
 
 // Everything below comes from the client, so trim and cap it before it touches the prompt
 const clip = (v: unknown, max: number) =>
@@ -139,6 +146,41 @@ const RESPONSE_SCHEMA = {
   required: ["reasoning", "vibe", "mood", "energy", "season", "timeOfDay", "aesthetic", "songs"],
 };
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function generateWithRetry(ai: GoogleGenAI, args: any) {
+  let lastErr: any;
+
+  for (const model of MODELS) {
+    const delays = [800, 2000];
+
+    for (let i = 0; ; i++) {
+      try {
+        const res = await ai.models.generateContent({ ...args, model });
+        console.log("[analyze] model used:", model);
+        return res;
+      } catch (e: any) {
+        lastErr = e;
+        const status = e?.status ?? e?.code;
+        const msg = String(e?.message ?? "");
+
+        const overQuota = status === 429 || /429|RESOURCE_EXHAUSTED/i.test(msg);
+        const notFound = status === 404 || /not found|NOT_FOUND/i.test(msg);
+        const overloaded = status === 503 || /503|UNAVAILABLE|overloaded/i.test(msg);
+
+        if (overQuota || notFound) break; // go straight to the next model
+        if (overloaded && i < delays.length) {
+          await sleep(delays[i]); // brief hiccup: retry the same model
+          continue;
+        }
+        if (overloaded) break; // still overloaded: try the next model
+        throw e; // anything else isn't about the model, so show it
+      }
+    }
+  }
+  throw lastErr;
+}
+
 export async function GET() {
   return NextResponse.json({ ok: true });
 }
@@ -171,8 +213,7 @@ export async function POST(request: NextRequest) {
     parts.push({ text: buildPrompt(hasImage, description, adjust, previous) });
 
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: MODEL,
+    const response = await generateWithRetry(ai, {
       contents: parts,
       // Leave temperature alone: Google recommends the default (1.0) for Gemini 3
       config: {
@@ -200,6 +241,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (error: any) {
     console.error("Gemini analysis error:", error);
-    return NextResponse.json({ error: `Failed to analyze: ${error?.message ?? error}` }, { status: 500 });
+    const busy = /503|429|UNAVAILABLE|overloaded|RESOURCE_EXHAUSTED/i.test(String(error?.message ?? ""));
+    return NextResponse.json(
+      {
+        error: busy
+          ? "The AI is busy right now. Please try again in a few seconds."
+          : `Failed to analyze: ${error?.message ?? error}`,
+      },
+      { status: busy ? 503 : 500 }
+    );
   }
 }
