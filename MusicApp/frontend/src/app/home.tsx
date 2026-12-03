@@ -199,31 +199,7 @@ export default function HomeScreen() {
                 <Text style={styles.activityTitle}>{activity.title}</Text>
                 {!!activity.artist && <Text style={styles.artistName}>{activity.artist}</Text>}
               </View>
-              {activity.type === 'song' && (
-                <View style={styles.starRating}>
-                  {Array.from({ length: 5 }, (_, index) => (
-                    <Text
-                      key={index}
-                      style={[styles.star, index >= (activity.rating ?? 0) && styles.emptyStar]}
-                    >
-                      ★
-                    </Text>
-                  ))}
-                </View>
-              )}
             </View>
-
-            {/* Reactions For Songs */}
-            {activity.type === 'song' && (
-              <View style={styles.reactionBar}>
-                <Text style={styles.reactLabel}>React:</Text>
-                {activity.reactions?.map((emoji, index) => (
-                  <Text key={index} style={styles.reactionEmoji}>
-                    {emoji}
-                  </Text>
-                ))}
-              </View>
-            )}
           </View>
         ))}
       </View>
@@ -364,39 +340,6 @@ const styles = StyleSheet.create({
     color: '#5D5D5D',
     marginLeft: 25,
     marginTop: 1,
-  },
-  starRating: {
-    flexDirection: 'row',
-    marginRight: 83,
-    marginTop: 10,
-  },
-  star: {
-    fontSize: 23,
-    color: '#FFD166',
-    lineHeight: 26,
-  },
-  emptyStar: {
-    color: '#D8D8D8',
-  },
-  reactionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    marginLeft: 25,
-    marginTop: 20,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    backgroundColor: '#E9E5FF',
-    borderRadius: 18,
-    gap: 10,
-  },
-  reactLabel: {
-    fontFamily: 'Inter',
-    fontSize: 16,
-    color: '#9267DC',
-  },
-  reactionEmoji: {
-    fontSize: 20,
   },
   emptyNote: {
   fontSize: 14,
