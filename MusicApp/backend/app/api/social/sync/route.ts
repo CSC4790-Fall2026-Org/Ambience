@@ -49,6 +49,16 @@ export async function POST(request: NextRequest) {
       if (error) throw error;
     }
 
+        // Postgres rejects a batch that contains the same row twice, so de-duplicate first
+        const uniqueRows = Array.from(new Map(rows.map((r) => [r.track_id, r])).values());
+
+        if (uniqueRows.length) {
+          const { error } = await supabase
+            .from("shared_plays")
+            .upsert(uniqueRows, { onConflict: "user_id,track_id" });
+          if (error) throw error;
+        }
+
         // Publish playlists too. Only touched when the app sent a list, so a failed
     // playlist fetch on the phone never wipes what's already shared.
     if (Array.isArray(body.playlists)) {
@@ -60,7 +70,7 @@ export async function POST(request: NextRequest) {
         .eq("user_id", user.id);
       const firstSync = (count ?? 0) === 0;
 
-      const plRows = body.playlists
+      const plRowsRaw = body.playlists
         .slice(0, 30)
         .map((p: any, i: number) => {
           const url = str(p?.url, 300);
@@ -77,6 +87,8 @@ export async function POST(request: NextRequest) {
         })
         .filter((r: any) => /^[A-Za-z0-9]+$/.test(r.playlist_id) && r.name);
 
+        const plRows = Array.from(new Map(plRowsRaw.map((r: any) => [r.playlist_id, r])).values()) as any[];
+        
       if (plRows.length) {
         const { error } = await supabase
           .from("shared_playlists")

@@ -172,6 +172,7 @@ export type MyPlaylist = {
 // Playlists on the linked Spotify account that this user owns
 export async function getMyPlaylists(myId: string, max = 30): Promise<MyPlaylist[]> {
   const out: MyPlaylist[] = [];
+  const seen = new Set<string>();
   let offset = 0;
 
   while (out.length < max && offset < 200) {
@@ -179,8 +180,9 @@ export async function getMyPlaylists(myId: string, max = 30): Promise<MyPlaylist
     const items: any[] = data?.items ?? [];
 
     for (const p of items) {
-      // Skip playlists the user only follows (including Spotify's own mixes)
-      if (!p || p.owner?.id !== myId) continue;
+      // Skip playlists the user only follows, and any playlist Spotify returned twice
+      if (!p || p.owner?.id !== myId || seen.has(p.id)) continue;
+      seen.add(p.id);
       out.push({
         id: p.id,
         name: p.name,
@@ -188,7 +190,6 @@ export async function getMyPlaylists(myId: string, max = 30): Promise<MyPlaylist
         imageUrl: p.images?.[0]?.url ?? null,
       });
     }
-
     if (!data?.next || items.length === 0) break;
     offset += 50;
   }
