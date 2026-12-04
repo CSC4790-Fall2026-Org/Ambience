@@ -27,7 +27,8 @@ import {
 import { Header } from '@/components/header';
 import { ProfilePic } from '@/components/profile-pic';
 import { router, useFocusEffect } from 'expo-router';
-import { useClerk } from '@clerk/expo';
+import { useClerk, useAuth } from '@clerk/expo';
+import { getApiUrl } from '@/lib/api';
 
 // completes the browser session return more cleanly
 WebBrowser.maybeCompleteAuthSession();
@@ -160,6 +161,27 @@ function PlaylistRow({ items }: { items: MyPlaylist[] }) {
 
 export default function ProfileScreen() {
   const { signOut } = useClerk();
+  const { getToken } = useAuth();
+
+  //tells the backend which Clerk user owns this Spotify acc
+  const linkClerk = async (spotifyToken: string) => {
+    try {
+      const clerkToken = await getToken();
+      if (!clerkToken) return;
+      const res = await fetch(`${getApiUrl()}/api/clerk`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${clerkToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ spotifyToken }),
+      });
+      if (!res.ok) console.warn('Clerk link failed:', res.status, await res.text());
+    } catch (e) {
+      console.warn('Clerk link error:', e);
+    }
+  };
+
   const [menuVisible, setMenuVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [recent, setRecent] = useState<RecentTrack[]>([]);
@@ -252,6 +274,9 @@ export default function ProfileScreen() {
           accessToken: token,
           avatarUrl: data.images?.[0]?.url ?? null,
         });
+
+        //link the Spotify account to the Clerk user in the backend
+        linkClerk(token);
   
         if (!silent) Alert.alert('Connected!', `Logged in as ${data.display_name}`);
       } catch (err) {
