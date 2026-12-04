@@ -75,6 +75,6 @@ npm start
 ```
 
 ## Environment Variables
-Create a `.env.local` file in the backend directory for the Gemini API Key, Gemini Model, Supabase URL, Supabase Publishable Key, Supabase Service Role Key, Spotify Client ID, and Spotify Client Secret ID
+Create a `.env.local` file in the backend directory for the Gemini API Key, Gemini Model, Gemini Backup Models, Supabase URL, Supabase Publishable Key, Supabase Service Role Key, Spotify Client ID, Spotify Client Secret ID, Clerk Publishable Key, and Clerk Secret Key
 
 Create a `.env` file in the frontend directory for the Spotify Client ID, Gemini API Key, and Clerk Publishable Key
